@@ -28,6 +28,8 @@ const OWL = `#version 300 es
 precision highp float;
 uniform vec4 frame;     // scene position of the bottom left cell, and units per cell
 uniform float canopy;   // 1 when the owl sits among leaves
+uniform vec4 props[9];  // each artifact's position, size and lean; size 0 hides it
+uniform vec4 rooms[9];  // the space leaves give each one: middle and half size
 uniform float time, blink, fluff, breath, lean, arm, hand, grown;
 uniform vec3 turned;   // head yaw, pitch and roll, in radians
 uniform vec2 shifted;  // head movement right and down
@@ -353,6 +355,11 @@ float growth(vec2 p, float inner, float outer) {
   float clumps = smoothstep(0.28, 0.55, fbm(p * 0.032 + 11.0));
   float below = p.y - branchMiddle(p.x);
   float calm = below < 0.0 ? 1.0 : smoothstep(72.0, 100.0, abs(p.x - 50.0)) * (1.0 - smoothstep(12.0, 46.0, below));
+  for (int i = 0; i < 9; i++) {
+    if (rooms[i].z <= 0.0) continue;
+    float gap = length((p - rooms[i].xy) / (rooms[i].zw + 6.0));
+    calm *= smoothstep(0.8, 1.1, gap);
+  }
   return smoothstep(inner, outer, away) * mix(0.55, 1.0, clumps) * calm;
 }
 
@@ -408,6 +415,220 @@ void twigs(vec2 p) {
   twig(p, vec2(124.0, -20.0), vec2(88.0, -4.0), 1.5, 0.5);
 }
 
+// --- Artifacts from the arts and sciences ---
+//
+// Each is drawn flat, around its own origin: the hook for those that hang, and the
+// middle of the base for those that stand on the branch.
+
+const int DNA = 0, HOURGLASS = 1, MAGNIFIER = 2, BOOKS = 3, SPHERE = 4, CRANE = 5, COMPUTER = 6, VIOLIN = 7, CRAB = 8;
+const vec4 WOOD = vec4(0.0, 0.58, 0.85, 0.34), BRASS = vec4(0.0, 0.36, 0.95, 0.10), CASE = vec4(0.0, 0.17, 0.52, 0.12);
+
+void put(vec4 ink, float dim, vec2 way) { best = ink; bestDim = dim; bestWay = way; found = true; }
+
+bool inside(vec2 p, vec2 a, vec2 b, vec2 c) {
+  vec3 side = vec3((p.x - b.x) * (a.y - b.y) - (a.x - b.x) * (p.y - b.y),
+                   (p.x - c.x) * (b.y - c.y) - (b.x - c.x) * (p.y - c.y),
+                   (p.x - a.x) * (c.y - a.y) - (c.x - a.x) * (p.y - a.y));
+  return all(lessThan(side, vec3(0.0))) || all(greaterThan(side, vec3(0.0)));
+}
+bool box(vec2 p, vec2 low, vec2 high) { return all(greaterThan(p, low)) && all(lessThan(p, high)); }
+
+void dna(vec2 q) {
+  if (q.y < 0.0 || q.y > 44.0) return;
+  float wide = 6.6 * smoothstep(-1.0, 5.0, q.y), turn = q.y * 0.215 - time * 0.6;
+  float x1 = wide * cos(turn), z1 = sin(turn), x2 = wide * cos(turn + 2.5), z2 = sin(turn + 2.5);
+  bool one = abs(q.x - x1) < 1.45, two = abs(q.x - x2) < 1.45;
+  if (one && two) { one = z1 > z2; two = !one; }
+  float row = floor(q.y / 4.0);
+  if (one) put(vec4(0.45, 0.95, 0.0, 0.12), 0.2 - z1 * 0.3, vec2(-wide * 0.215 * z1, 1.0));
+  else if (two) put(vec4(0.95, 0.30, 0.0, 0.08), 0.2 - z2 * 0.3, vec2(-wide * 0.215 * z2, 1.0));
+  else if (abs(fract(q.y / 4.0) - 0.5) < 0.23 && q.x > min(x1, x2) && q.x < max(x1, x2)) {
+    // Base pairs: two partners each, in four colors.
+    float kind = hash(vec2(row, 5.0));
+    bool first = ((q.x - (x1 + x2) * 0.5) * (x1 - x2) > 0.0) == (fract(kind * 7.0) < 0.5);
+    put(kind < 0.5 ? (first ? RED : GREEN) : (first ? YELLOW : CYAN), 0.0, vec2(1.0, 0.0));
+  }
+}
+
+void hourglass(vec2 q) {
+  const float RUN = 21.0, TURN = 1.8;
+  q.y += 13.5;
+  float clock = mod(time, RUN + TURN), left = max(0.0, 1.0 - clock / RUN);
+  float flip = smoothstep(0.0, 1.0, (clock - RUN) / TURN) * PI;
+  q = mat2(cos(flip), -sin(flip), sin(flip), cos(flip)) * q;
+  float ax = abs(q.x), ay = abs(q.y);
+  if (ax > 8.6 || ay > 13.5) return;
+  if (ay > 11.2) { put(WOOD, ay > 12.6 ? 0.25 : 0.0, vec2(1.0, 0.0)); return; }
+  if (ax > 6.9 && ax < 8.1) { put(WOOD, q.x > 0.0 ? 0.3 : 0.05, vec2(0.0, 1.0)); return; }
+  float glass = 0.9 + 5.0 * sqrt(smoothstep(0.0, 8.0, ay));
+  if (ax > glass + 0.55) return;
+  bool sand = q.y < 0.0 ? -q.y < 10.2 * pow(left, 0.6) - (1.0 - ax / glass) * 1.6 * step(0.02, left)
+                        : q.y > 11.2 - 8.6 * pow(1.0 - left, 0.6) + ax * 0.42;
+  if (sand && ax < glass - 0.2) put(vec4(0.0, 0.34, 0.95, 0.0), 0.1 + q.x * 0.03, vec2(1.0, q.x * 0.1));
+  else if (ax < 0.5 && q.y > -1.0 && left > 0.0) put(ORANGE, 0.0, vec2(0.0, 1.0));
+  else if (ax > glass - 0.6) put(vec4(0.75, 0.22, 0.0, 0.12), 0.0, vec2(-q.x * 0.25, ay > 3.0 ? 2.0 : 1.0));
+  else put(PAPER, -0.3, vec2(0.0, 1.0));
+}
+
+void magnifier(vec2 q, float lean) { // the second pass enlarges what the lens is over
+  vec2 o = q - vec2(0.0, 31.0);
+  float r = length(o);
+  if (r > 9.6 && r < 11.9) put(r > 10.9 ? vec4(0.0, 0.2, 0.3, 0.92) : BRASS, dot(o, vec2(0.02, 0.02)), vec2(-o.y, o.x));
+  else if (box(q, vec2(-1.2, 16.4), vec2(1.2, 20.0))) put(BRASS, 0.1, vec2(1.0, 0.0));
+  else if (q.y > 0.0 && q.y < 16.5 && abs(q.x) < 1.5 + 0.5 * sin(q.y * 0.19)) put(vec4(0.0, 0.85, 0.80, 0.30), q.x * 0.14, vec2(0.0, 1.0));
+  else if (r < 9.7) {
+    // A leaf growing behind it, which stays put while the glass swings.
+    float angle = 0.85 + sin(time * 1.1) * 0.06;
+    vec2 d = vec2(cos(angle), sin(angle)), side = vec2(-d.y, d.x);
+    vec2 w = mat2(cos(lean), sin(lean), -sin(lean), cos(lean)) * q - vec2(0.0, 31.0);
+    float l = dot(w, d) / 9.4 + 0.5, x = dot(w, side) / (2.9 * sin(PI * pow(clamp(l, 0.0, 1.0), 0.72)) + 0.02);
+    if (l > 0.0 && l < 1.0 && abs(x) < 1.0) {
+      float rib = smoothstep(0.22, 0.10, abs(x)), vein = step(0.62, fract(l * 4.5 - abs(x) * 0.8));
+      put(mix(FRESH, DEEP, max(rib, vein * 0.8)), 0.1 + rib * 0.4 + (x > 0.0 ? 0.12 : 0.0), rib > 0.5 ? d : normalize(d + side * sign(x) * 0.7));
+    } else put(PAPER, -0.35, vec2(0.0, 1.0)); // glass
+  }
+}
+
+void books(vec2 q) {
+  // Three closed books, spines toward us.
+  for (int i = 0; i < 3; i++) {
+    float f = float(i), low = -f * 4.1;
+    vec2 ends = i == 0 ? vec2(-12.6, 12.0) : i == 1 ? vec2(-10.8, 12.4) : vec2(-11.6, 9.8);
+    if (q.y < low && q.y > low - 4.1 && q.x > ends.x && q.x < ends.y) {
+      vec4 cover = i == 0 ? RED : i == 1 ? vec4(0.95, 0.35, 0.0, 0.12) : vec4(0.85, 0.0, 0.85, 0.15);
+      float band = min(abs(q.x - ends.x - 3.0), abs(q.x - ends.y + 3.0));
+      put(band < 0.7 ? YELLOW : cover, (q.y - low + 4.1) * 0.09, band < 0.7 ? vec2(0.0, 1.0) : vec2(1.0, 0.0));
+      return;
+    }
+  }
+  // An open one on top, and a page turning over.
+  float ax = abs(q.x), t = ax / 11.6;
+  if (t > 1.0) return;
+  float rise = -13.2 - 3.6 * sin(PI * pow(t, 0.62)), slope = -(0.7 - t) * sign(q.x) * 0.7;
+  float turn = smoothstep(0.1, 0.75, fract(time / 5.5)) * 2.5 + 0.32, reach = length(q - vec2(0.0, -14.0));
+  float bend = turn - 0.5 * sin(turn) * reach / 10.0;
+  vec2 page = vec2(cos(bend), -sin(bend)), o = q - vec2(0.0, -14.0);
+  if (reach < 10.0 && dot(o, page) > 0.0 && abs(dot(o, vec2(-page.y, page.x))) < 0.55) put(vec4(0.8, 0.3, 0.0, 0.2), 0.1, page);
+  else if (q.y > rise && q.y < rise + 2.9 && q.y < -12.2) {
+    if (ax < 0.5) put(BLACK, 0.0, vec2(0.0, 1.0));
+    else put(q.y < rise + 0.9 ? vec4(0.0, 0.1, 0.3, 0.75) : PAPER, 0.3, vec2(1.0, slope));
+  } else if (q.y >= rise + 2.9 && q.y < -12.2) put(vec4(0.6, 0.8, 0.0, 0.15), 0.1, vec2(1.0, slope));
+}
+
+void sphere(vec2 q) { // an armillary sphere: rings around a small earth
+  const float R = 13.0;
+  vec2 o = q - vec2(0.0, 18.0);
+  float r = length(o);
+  if (box(q, vec2(-1.0, 0.0), vec2(1.0, 4.4))) { put(BRASS, 0.2, vec2(0.0, 1.0)); return; }
+  if (r > R + 1.5) return;
+  if (r > R - 0.3) { put(BRASS, o.x * 0.03 + 0.1, vec2(-o.y, o.x)); return; }
+  float z = sqrt(R * R - r * r), spin = time * 0.35;
+  vec3 pole = normalize(vec3(0.36, -0.82, 0.44));
+  vec3 u = normalize(cross(pole, vec3(0.0, 0.0, 1.0))), v = cross(pole, u);
+  vec3 around = u * cos(spin) + v * sin(spin), slant = normalize(pole * 0.84 + (u * cos(spin * 0.7) - v * sin(spin * 0.7)) * 0.54);
+  for (int face = 0; face < 2; face++) { // the near side, then the far side
+    vec3 p = vec3(o, face == 0 ? z : -z);
+    float dim = face == 0 ? 0.0 : 0.45;
+    vec3 ring = abs(dot(p, pole)) < 1.15 ? pole : abs(dot(p, slant)) < 1.25 ? slant : abs(dot(p, around)) < 0.95 ? around : vec3(0.0);
+    if (ring != vec3(0.0)) {
+      vec4 ink = ring == pole ? BRASS : ring == slant ? vec4(0.0, 0.85, 0.75, 0.05) : vec4(0.92, 0.35, 0.0, 0.12);
+      put(ink * (face == 0 ? 1.0 : 0.62), dim * 0.3, cross(ring, p).xy);
+      return;
+    }
+    if (face == 0 && r < 3.5) { put(noise(o * 0.7 + vec2(time * 0.5, 0.0)) > 0.5 ? GREEN : CYAN, o.x * 0.1, vec2(-o.y, o.x)); return; }
+    if (face == 0 && length(cross(vec3(o, 0.0), normalize(vec3(pole.xy, 0.0)))) < 0.5) { put(BLACK * 0.7, 0.0, pole.xy); return; }
+  }
+}
+
+void crane(vec2 q) { // folded paper, turning a little on its thread
+  float flap = sin(time * 1.3);
+  q.x /= cos(sin(time * 0.45) * 0.6);
+  vec2 near = vec2(-6.5, -1.5 + flap * 1.6), far = vec2(8.0, 0.5 - flap * 1.2);
+  if (inside(q, vec2(-5.0, 13.5), vec2(4.5, 14.0), near)) put(q.x > mix(near.x, 0.6, (q.y - near.y) / 15.0) ? RED : ORANGE, 0.0, near - vec2(0.0, 14.0));
+  else if (inside(q, vec2(-5.6, 13.4), vec2(5.6, 13.4), vec2(0.0, 20.0))) put(RED, q.x > 0.0 ? 0.4 : 0.2, vec2(1.0, 0.7 * sign(-q.x)));
+  else if (taper(q, vec2(-3.0, 15.0), vec2(-12.5, 5.0), 2.1, 0.8) > 0.0) put(ORANGE, 0.1, vec2(1.0, 1.0));
+  else if (taper(q, vec2(-12.5, 5.0), vec2(-17.0, 8.0), 1.1, 0.4) > 0.0) put(RED, 0.2, vec2(1.0, -0.7));
+  else if (inside(q, vec2(-3.0, 13.8), vec2(5.5, 13.8), far)) put(YELLOW, 0.2, far - vec2(1.5, 13.0));
+  else if (taper(q, vec2(3.0, 15.0), vec2(15.0, 4.0), 2.1, 0.5) > 0.0) put(ORANGE, 0.25, vec2(1.0, -0.9));
+}
+
+void computer(vec2 q) {
+  if (box(q, vec2(-12.6, -6.6), vec2(12.6, 0.0))) {
+    bool slot = box(q, vec2(2.0, -4.2), vec2(10.0, -2.8)), lamp = box(q, vec2(-10.0, -4.4), vec2(-8.4, -2.6));
+    bool edge = q.y < -5.6 || abs(q.x) > 11.7;
+    put(slot ? BLACK : lamp ? RED : CASE, edge ? 0.45 : 0.1, vec2(1.0, 0.0));
+  } else if (box(q, vec2(-5.0, -8.2), vec2(5.0, -6.6))) put(CASE, 0.7, vec2(1.0, 0.0));
+  else if (box(q, vec2(-10.8, -26.0), vec2(10.8, -8.2))) {
+    vec2 s = q - vec2(-8.0, -23.6);
+    if (s.x < 0.0 || s.x > 16.0 || s.y < 0.0 || s.y > 12.4) {
+      bool rim = s.x > -0.9 && s.x < 16.9 && s.y > -1.2 && s.y < 13.4;
+      put(CASE, rim ? 0.6 : abs(q.x) > 9.9 || q.y < -25.0 ? 0.4 : 0.1, abs(q.x) > 8.4 ? vec2(0.0, 1.0) : vec2(1.0, 0.0));
+      return;
+    }
+    // Lines of code, with the cursor blinking after the last one.
+    float line = floor(s.y / 2.5), indent = line < 0.5 ? 1.0 : line > 3.5 ? 1.0 : 2.8;
+    float end = line > 3.5 ? 3.2 : 8.0 + hash(vec2(line, 2.0)) * 7.0, word = floor((s.x + line * 1.7) / 3.4);
+    bool row = fract(s.y / 2.5) > 0.5, lit = row && s.x > indent && s.x < end && fract((s.x + line * 1.7) / 3.4) > 0.24;
+    bool cursor = line > 3.5 && s.x > 4.2 && s.x < 6.2 && fract(time * 0.8) < 0.55;
+    float kind = hash(vec2(word, line + 4.0));
+    if (cursor || lit) put(cursor || kind < 0.6 ? vec4(0.55, 0.0, 0.95, 0.0) : kind < 0.8 ? YELLOW : CYAN, 0.0, vec2(1.0, 0.0));
+    else put(vec4(0.6, 0.2, 0.5, 0.88), 0.0, vec2(0.0, 1.0));
+  }
+}
+
+void violin(vec2 q) {
+  float ax = abs(q.x), shiver = sin(time * 34.0 + q.y * 1.4) * 0.35 * smoothstep(0.35, 0.8, sin(time * 0.7));
+  if (length(q - vec2(0.3, 2.2)) < 2.3) { put(WOOD, 0.3, vec2(-q.y + 2.2, q.x)); return; }
+  if (q.y > 4.0 && q.y < 8.6 && ax < 3.3 && abs(fract(q.y / 2.3) - 0.5) < 0.24) { put(BLACK, 0.0, vec2(1.0, 0.0)); return; }
+  if (q.y > 3.6 && q.y < 28.0 && ax < 1.25) { put(q.y < 8.6 ? WOOD : vec4(0.0, 0.2, 0.2, 0.92), abs(q.x + shiver) < 0.5 ? -0.3 : 0.1, vec2(shiver * 0.3, 1.0)); return; }
+  float upper = 6.1 * sqrt(max(0.0, 1.0 - pow((q.y - 23.6) / 5.8, 2.0)));
+  float lower = 8.2 * sqrt(max(0.0, 1.0 - pow((q.y - 36.2) / 7.6, 2.0)));
+  float edge = max(max(upper, lower), q.y > 23.0 && q.y < 36.0 ? 4.5 : 0.0);
+  if (ax > edge || edge < 0.1) return;
+  float hole = abs(ax - 3.3 - 0.55 * sin((q.y - 30.5) * 0.8));
+  if (hole < 0.5 && q.y > 27.6 && q.y < 33.4) put(BLACK, 0.2, vec2(0.0, 1.0));
+  else if (ax < 1.35 && q.y > 35.0 && q.y < 42.0) put(BLACK, 0.0, vec2(0.0, 1.0));
+  else if (ax < 2.4 && abs(q.y - 32.6) < 0.8) put(YELLOW, 0.0, vec2(1.0, 0.0));
+  else if (ax < 1.0 && q.y < 35.0) put(BLACK * 0.75, abs(q.x + shiver) < 0.5 ? -0.3 : 0.1, vec2(shiver * 0.3, 1.0));
+  else put(vec4(0.0, 0.62, 0.95, 0.06), edge - ax < 1.1 ? 0.55 : q.x * 0.04 + 0.05, vec2(q.x * 0.06, 1.0));
+}
+
+void crab(vec2 q, float stride) {
+  float ax = abs(q.x), way = sign(q.x);
+  if (length((q - vec2(0.0, -4.4)) / vec2(5.0, 2.9)) < 1.0) { put(RED, (q.y + 5.4) * 0.12, vec2(1.0, q.x * (q.y + 4.4) * 0.05)); return; }
+  if (ax > 1.1 && ax < 2.3 && q.y < -6.6 && q.y > -9.4) { put(q.y < -8.0 ? BLACK : RED, 0.0, vec2(0.0, 1.0)); return; }
+  vec2 claw = vec2(ax, q.y) - vec2(7.2, -7.2 + sin(time * 2.2 + way) * 0.5);
+  if (length(claw) < 2.1 && !(claw.y < 0.0 && abs(claw.x - 0.2) < 0.5)) { put(ORANGE, 0.1, vec2(way * 0.4, 1.0)); return; }
+  if (taper(vec2(ax, q.y), vec2(4.2, -5.0), vec2(6.8, -6.2), 0.8, 0.7) > 0.0) { put(RED, 0.2, vec2(way, -0.4)); return; }
+  for (int i = 0; i < 3; i++) {
+    float f = float(i), lift = max(0.0, sin(stride * 1.7 + f * 2.1 + way)) * 1.1;
+    if (taper(vec2(ax, q.y), vec2(3.0 + f * 0.6, -3.6), vec2(4.2 + f * 1.9, -0.2 - lift), 0.7, 0.45) > 0.0) { put(RED, 0.3, vec2(way * (0.5 + f * 0.4), 1.0)); return; }
+  }
+}
+
+// Wings pass in front of the things that hang, and behind the ones on the branch.
+void artifacts(vec2 p, bool front) {
+  for (int i = 0; i < 9 && !found; i++) {
+    vec4 prop = props[i]; // position, size and lean
+    if (prop.z <= 0.0) continue;
+    bool hangs = i == DNA || i == MAGNIFIER || i == SPHERE || i == CRANE || i == VIOLIN;
+    if (front != ((!hangs || i == MAGNIFIER) && !(i == CRAB && canopy < 0.5))) continue;
+    vec2 q = p - prop.xy;
+    q = mat2(cos(prop.w), -sin(prop.w), sin(prop.w), cos(prop.w)) * q / prop.z;
+    if (abs(q.x) > 18.0 || q.y > 47.0 || (!hangs && q.y < -30.0)) continue;
+    if (i == DNA) dna(q);
+    else if (i == HOURGLASS) hourglass(q);
+    else if (i == MAGNIFIER) magnifier(q, prop.w);
+    else if (i == BOOKS) books(q);
+    else if (i == SPHERE) sphere(q);
+    else if (i == CRANE) crane(q);
+    else if (i == COMPUTER) computer(q);
+    else if (i == VIOLIN) violin(q);
+    else crab(q, prop.x);
+    if (!found && hangs && q.y < (i == CRANE ? 13.0 : 0.6) && abs(q.x) < 0.55) put(vec4(0.0, 0.1, 0.3, 0.72), 0.0, vec2(0.0, 1.0)); // the cord
+  }
+}
+
 vec3 printed(vec4 ink) {
   return mix(vec3(1.0), vec3(0.086, 0.635, 0.863), ink.x) * mix(vec3(1.0), vec3(0.902, 0.247, 0.565), ink.y)
        * mix(vec3(1.0), vec3(1.0, 0.824, 0.10), ink.z) * mix(vec3(1.0), vec3(0.114, 0.106, 0.094), ink.w);
@@ -447,11 +668,14 @@ void main() {
   float shade = 0.0, present = 0.0, spot = 0.0, loose = 1.0;
   found = false;
   if (canopy > 0.5) foliage(at, 18.0, 61.0, 1.12, 1.45, 1.0, 0.14);
-  if (found) { // a leaf in front of everything
+  bool leaf = found;
+  if (!found) artifacts(at, true);
+  if (found) { // in front of everything
     ink = best;
     shade = bestDim;
     way = bestWay;
     present = 1.0;
+    loose = leaf ? 1.0 : 0.0;
   } else if (hit || stray) {
     int part = partAt(p);
     vec3 n = normalAt(p), flow = vec3(0.0, 1.0, 0.0), q = headPoint(p);
@@ -480,13 +704,17 @@ void main() {
       twigs(at);
       foliage(at, 13.0, 23.0, 0.8, 1.08, 0.9, 0.0);
     }
-    bool behind = found;
+    bool leafy = found;
+    found = false;
+    artifacts(at, false);
+    bool thing = found, behind = leafy || thing;
     found = false;
     tail(at);
     wing(at, -1.0);
     wing(at, 1.0);
     if (found) bestDim += 0.3 * (1.0 - smoothstep(15.0, 26.0, abs(at.x - 50.0)));
     leaves(at);
+    if (thing && !found) loose = 0.0;
     if (found || behind) {
       ink = best;
       shade = bestDim;
@@ -516,13 +744,22 @@ void main() {
 
 const CHARACTER_LOOK = `#version 300 es
 precision highp float;
-uniform sampler2D colorMap, wayMap, glyphs;
+uniform sampler2D colorMap, wayMap, glyphs, bigGlyphs;
 uniform vec2 cell;
+uniform vec3 lens; // middle and radius, in pixels
 out vec4 outColor;
 const vec3 PAPER = vec3(0.9686, 0.9569, 0.9176);
 void main() {
   // Each pixel belongs to exactly one cell, and each cell holds one character.
   ivec2 pixel = ivec2(gl_FragCoord.xy), size = ivec2(cell), at = pixel / size;
+  ivec2 inside = pixel - at * size;
+  bool magnified = distance((vec2(at) + 0.5) * cell, lens.xy) < lens.z;
+  if (magnified) { // the scene at twice the size, in characters twice as big
+    ivec2 big = pixel / (size * 2);
+    inside = pixel - big * size * 2;
+    at = ivec2((lens.xy + (vec2(big) + 0.5) * cell * 2.0) * 0.5 / cell);
+    size *= 2;
+  }
   vec4 ink = texelFetch(colorMap, at, 0);
   vec2 way = texelFetch(wayMap, at, 0).rg; // direction, and 1 for an eye
   if (ink.a < 0.03) { outColor = vec4(PAPER, 1.0); return; }
@@ -531,8 +768,8 @@ void main() {
   int lean = int(way.r * float(LEANS) + 0.5) % LEANS;
   int weight = ink.a < 0.36 ? 0 : ink.a < 0.70 ? 1 : ink.a < 0.93 ? 2 : 3;
   if (way.g > 0.5) { lean = min(int(ink.a * 4.0), 3); weight = 4; }
-  ivec2 inside = pixel - at * size;
-  float mark = texelFetch(glyphs, ivec2(lean, weight) * size + ivec2(inside.x, size.y - 1 - inside.y), 0).a;
+  ivec2 place = ivec2(lean, weight) * size + ivec2(inside.x, size.y - 1 - inside.y);
+  float mark = magnified ? texelFetch(bigGlyphs, place, 0).a : texelFetch(glyphs, place, 0).a;
   // A faint wash of the same ink behind the character holds each patch together.
   float bright = max(ink.r, max(ink.g, ink.b));
   float wash = weight == 0 ? 0.0 : ink.a * mix(0.05, 0.2, smoothstep(0.15, 0.5, bright)); // gray would look muddy
@@ -555,18 +792,25 @@ const STROKE_LOOK = `#version 300 es
 precision highp float;
 uniform sampler2D colorMap, wayMap;
 uniform vec2 cell;
+uniform vec3 lens; // middle and radius, in pixels
 out vec4 outColor;
 const float PI = 3.14159265;
 const vec3 PAPER = vec3(0.9686, 0.9569, 0.9176);
 void main() {
   // Each pixel belongs to exactly one cell.
   ivec2 at = ivec2(gl_FragCoord.xy / cell);
+  vec2 size = cell, p = gl_FragCoord.xy - (vec2(at) + 0.5) * cell;
+  if (distance((vec2(at) + 0.5) * cell, lens.xy) < lens.z) { // the scene at twice the size, in strokes twice as big
+    size = cell * 2.0;
+    vec2 middle = (floor(gl_FragCoord.xy / size) + 0.5) * size;
+    p = gl_FragCoord.xy - middle;
+    at = ivec2((lens.xy + middle) * 0.5 / cell);
+  }
   vec4 ink = texelFetch(colorMap, at, 0);
   vec2 way = texelFetch(wayMap, at, 0).rg; // direction, and 1 for a round dot
-  vec2 p = gl_FragCoord.xy - (vec2(at) + 0.5) * cell;
 
   // The stroke fits a box of 4 x 6 in a cell of 5 x 7, whichever way it points.
-  vec2 room = cell * vec2(4.0 / 5.0, 6.0 / 7.0) * 0.5;
+  vec2 room = size * vec2(4.0 / 5.0, 6.0 / 7.0) * 0.5;
   vec2 along = way.g > 0.5 ? vec2(0.0, 1.0) : vec2(cos(way.r * PI), -sin(way.r * PI));
   float thick = room.x * (way.g > 0.5 ? mix(0.5, 1.0, ink.a) : mix(0.18, 0.74, ink.a));
   vec2 reach = (room - thick) / max(abs(along), 1e-3);
@@ -587,13 +831,16 @@ void main() {
 const button = document.querySelector(".owl");
 const canvas = button.querySelector("canvas");
 
-// The owl's look and scene come from site.toml. ?owl= and ?scene= override them.
+// The owl's look and scene come from site.toml. ?owl=, ?scene= and
+// ?artifacts=dna,books override them.
 const CHOICES = { owl: ["characters", "strokes"], scene: ["branch", "canopy"] };
 const chosen = {};
+const query = new URLSearchParams(location.search);
 for (const [name, options] of Object.entries(CHOICES)) {
-  const asked = new URLSearchParams(location.search).get(name);
+  const asked = query.get(name);
   chosen[name] = options.includes(asked) ? asked : button.dataset[name];
 }
+chosen.artifacts = (query.get("artifacts") ?? button.dataset.artifacts ?? "").split(/[ ,]+/).filter(Boolean);
 
 const gl = canvas.getContext("webgl2", { antialias: false });
 
@@ -651,15 +898,16 @@ function apply() {
 
 const maps = [texture(), texture()];
 const glyphs = texture();
+const bigGlyphs = texture();
 const buffer = gl.createFramebuffer();
 let cell = [5, 7]; // in pixels
 let grid = [1, 1];
 let framing = [0, 0, 1, 1]; // see the shader
+let view = { left: -24, right: 124, top: 5 }; // the edges of the page, in scene units
 let farthest = 100; // from the owl's face to the farthest corner
 
-/** Draw the sheet of characters, each one fitted inside a cell of its own. */
-function typeset() {
-  const [wide, tall] = cell;
+/** Draw a sheet of characters, each one fitted inside a cell of its own. */
+function typeset(target, wide, tall) {
   const sheet = new OffscreenCanvas(wide * CHARACTERS[0].length, tall * (CHARACTERS.length + 1));
   const pen = sheet.getContext("2d");
   [...CHARACTERS, EYES].forEach((row, j) => {
@@ -684,7 +932,7 @@ function typeset() {
       pen.restore();
     });
   });
-  gl.bindTexture(gl.TEXTURE_2D, glyphs);
+  gl.bindTexture(gl.TEXTURE_2D, target);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet);
 }
 
@@ -697,7 +945,10 @@ function resize() {
   const across = Math.max(fewest, Math.min(most, button.clientWidth / look.width));
   const wide = Math.max(5, Math.round((button.clientWidth * ratio) / across));
   cell = [wide, Math.round(wide * look.height)];
-  if (look === LOOKS.characters) typeset();
+  if (look === LOOKS.characters) {
+    typeset(glyphs, ...cell);
+    typeset(bigGlyphs, cell[0] * 2, cell[1] * 2); // for the magnifying glass
+  }
   grid = [Math.ceil(canvas.width / cell[0]), Math.ceil(canvas.height / cell[1])];
   // The button is the stage. The canvas matches it, or covers the page in the canopy.
   const stage = button.getBoundingClientRect(), all = canvas.getBoundingClientRect();
@@ -705,6 +956,8 @@ function resize() {
   const left = -24 - (stage.left - all.left) * ratio * x, top = 5 - (stage.top - all.top) * ratio * y;
   const right = left + canvas.width * x, bottom = top + canvas.height * y;
   framing = [left, bottom, cell[0] * x, -cell[1] * y];
+  view = { left, right, top };
+  arrange();
   farthest = Math.hypot(Math.max(50 - left, right - 50), Math.max(36 - top, bottom - 36));
   gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
   maps.forEach((map, i) => {
@@ -713,6 +966,120 @@ function resize() {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, map, 0);
   });
   gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+}
+
+// --- Artifacts --------------------------------------------------------------
+//
+// `artifacts` in content/site.toml lists the ones to show. Each is placed where there
+// is room: some hang among the leaves, the others stand on the branch. The order here
+// is the order of priority, and matches the shader.
+
+const ARTIFACTS = {
+  dna: { label: "DNA strand", hangs: true, wide: 15, tall: 44 },
+  hourglass: { label: "Hourglass", wide: 17, tall: 27 },
+  magnifier: { label: "Magnifying glass", hangs: true, wide: 24, tall: 43 },
+  books: { label: "Books", wide: 26, tall: 23 },
+  sphere: { label: "Armillary sphere", hangs: true, wide: 29, tall: 32 },
+  crane: { label: "Paper crane", hangs: true, wide: 33, tall: 20 },
+  computer: { label: "Old computer", wide: 26, tall: 26 },
+  violin: { label: "Violin", hangs: true, wide: 17, tall: 44 },
+  crab: { label: "Crab", wide: 19, tall: 10 },
+};
+const NAMES = Object.keys(ARTIFACTS);
+const props = new Float32Array(NAMES.length * 4);
+const rooms = new Float32Array(NAMES.length * 4);
+let placed = {}; // name: { x, y, size }
+
+// The top of the branch, as in the shader.
+const branchMiddle = (x) => 91 - (x - 50) * 0.085 + Math.sin(x * 0.09) * 1.2;
+const branchTop = (x) => branchMiddle(x) - Math.max(2.2, Math.min(6.4, 4.7 - ((x + 15) / 130) * 1.2)) + 0.6;
+
+function arrange() {
+  placed = {};
+  const wanted = NAMES.filter((name) => chosen.artifacts.includes(name) && name !== "crab");
+  const hanging = wanted.filter((name) => ARTIFACTS[name].hangs);
+  const standing = wanted.filter((name) => !ARTIFACTS[name].hangs);
+  const stand = (name, x) => (placed[name] = { x, y: branchTop(x), size: 1 });
+  const crab = chosen.artifacts.includes("crab");
+
+  if (chosen.scene === "branch") { // two spots, beside the owl
+    const spots = [3, 82];
+    for (const name of standing) {
+      const x = ARTIFACTS[name].wide > 20 ? 3 : spots.at(-1);
+      if (!spots.includes(x)) continue;
+      spots.splice(spots.indexOf(x), 1);
+      stand(name, x);
+    }
+    if (crab && spots.length) stand("crab", spots.at(-1));
+    return;
+  }
+  if (crab) stand("crab", 79);
+
+  const roomy = view.right - view.left > 200;
+  if (!roomy) { // phones and narrow windows: two hang, and one or two stand
+    const phone = button.clientWidth < 500;
+    const size = view.top < -50 ? 1.3 : 1;
+    const hooks = [view.left + 22 * size, view.right - 22 * size];
+    hanging.slice(0, 2).forEach((name, i) => (placed[name] = { x: hooks[i], y: view.top + 7, size }));
+    standing.slice(0, phone ? 1 : 2).forEach((name, i) => stand(name, [-7, 110][i]));
+    return;
+  }
+
+  // Wide windows: fill both sides from the owl outward, past the tips of its wings.
+  const fill = (names, put) => {
+    const used = { left: 0, right: 0 };
+    const space = { left: -26 - view.left, right: view.right - 126 };
+    for (const name of names) {
+      const { wide } = ARTIFACTS[name];
+      const side = space.left - used.left >= space.right - used.right ? "left" : "right";
+      if (used[side] + wide > space[side]) continue;
+      const along = used[side] + wide / 2;
+      put(name, side === "left" ? -26 - along : 126 + along);
+      used[side] += wide + 6;
+    }
+  };
+  const hook = Math.max(view.top + 7, -10);
+  fill(hanging.filter((name) => name !== "crane"), (name, x) => (placed[name] = { x, y: hook, size: 1 }));
+  if (hanging.includes("crane")) placed.crane = { x: -6, y: Math.max(view.top + 5, -6), size: 1 };
+  if (standing.includes("hourglass")) stand("hourglass", 4);
+  fill(standing.filter((name) => name !== "hourglass"), stand);
+}
+
+/** Move the artifacts for this moment. Returns the magnifier's lens, in pixels. */
+function pose() {
+  let lens = [0, 0, 0];
+  NAMES.forEach((name, i) => {
+    const spot = placed[name];
+    props.fill(0, i * 4, i * 4 + 4);
+    rooms.fill(0, i * 4, i * 4 + 4);
+    if (!spot) return;
+    const { hangs, wide, tall } = ARTIFACTS[name];
+    let { x, y, size } = spot;
+    if (name === "crab") {
+      const clock = time % 46, walk = (from, to) => smooth(Math.max(0, Math.min(1, (clock - from) / (to - from))));
+      if (chosen.scene === "branch") { // climbs up from behind the branch, looks around, and hides again
+        const [from, to] = x > 50 ? [90, 81] : [-5, 17], up = walk(4, 6) - walk(40, 42);
+        x = from + (to - from) * (walk(6, 14) - walk(30, 38));
+        y = branchTop(x) + 9 * (1 - up);
+        if (up === 0) size = 0;
+      } else { // walks in, waits a while near the owl, and leaves
+        const away = view.right + 12;
+        x = away + (x - away) * (walk(0, 12) - walk(20, 32));
+        y = branchTop(x) + 1.5;
+      }
+    }
+    const lean = hangs
+      ? Math.sin(time * 0.8 + i * 2) * 0.045 + Math.sin(time * 0.31 + i) * 0.03
+      : Math.atan((branchTop(x + 4) - branchTop(x - 4)) / 8) * 0.5;
+    props.set([x, y, size, lean], i * 4);
+    if (name !== "crab") rooms.set([x, y + (hangs ? tall : -tall) * size * 0.5, wide * size * 0.5, tall * size * 0.5], i * 4);
+    if (name === "magnifier") {
+      const [left, bottom, across, up] = framing;
+      const px = x - Math.sin(lean) * 31 * size, py = y + Math.cos(lean) * 31 * size;
+      lens = [((px - left) / across) * cell[0], ((py - bottom) / up) * cell[1], ((9.6 * size) / across) * cell[0]];
+    }
+  });
+  return lens;
 }
 
 // --- Behavior ---------------------------------------------------------------
@@ -834,6 +1201,9 @@ function draw(grown = 1) {
   gl.viewport(0, 0, ...grid);
   gl.uniform4f(owl.at("frame"), ...framing);
   gl.uniform1f(owl.at("canopy"), chosen.scene === "canopy" ? 1 : 0);
+  const lens = pose();
+  gl.uniform4fv(owl.at("props"), props);
+  gl.uniform4fv(owl.at("rooms"), rooms);
   gl.uniform1f(owl.at("time"), time);
   gl.uniform1f(owl.at("blink"), body.blink);
   gl.uniform1f(owl.at("fluff"), body.fluff);
@@ -849,13 +1219,15 @@ function draw(grown = 1) {
   look.program.use();
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.viewport(0, 0, canvas.width, canvas.height);
-  [...maps, glyphs].forEach((map, i) => {
+  [...maps, glyphs, bigGlyphs].forEach((map, i) => {
     gl.activeTexture(gl.TEXTURE0 + i);
     gl.bindTexture(gl.TEXTURE_2D, map);
   });
   gl.uniform1i(look.program.at("colorMap"), 0);
   gl.uniform1i(look.program.at("wayMap"), 1);
   gl.uniform1i(look.program.at("glyphs"), 2);
+  gl.uniform1i(look.program.at("bigGlyphs"), 3);
+  gl.uniform3f(look.program.at("lens"), ...lens);
   gl.uniform2f(look.program.at("cell"), ...cell);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.activeTexture(gl.TEXTURE0);
@@ -910,22 +1282,52 @@ apply();
 if (reducedMotion.matches) rest();
 else play();
 
-// When previewing on your own computer, offer switches for the look and the scene.
+// When previewing on your own computer, offer switches for the look and the scene,
+// and a checklist of artifacts.
 if (["localhost", "127.0.0.1"].includes(location.hostname)) {
   const switches = document.createElement("div");
   switches.className = "switches";
+  const refresh = [];
+  const change = () => {
+    const { owl: look, scene, artifacts } = chosen;
+    history.replaceState(null, "", `?owl=${look}&scene=${scene}&artifacts=${artifacts.join(",")}`);
+    apply();
+    if (!frame) draw();
+    refresh.forEach((update) => update());
+  };
+
   for (const [name, options] of Object.entries(CHOICES)) {
     const toggle = document.createElement("button");
     const other = () => options.find((option) => option !== chosen[name]);
-    toggle.textContent = `Switch to ${other()}`;
+    refresh.push(() => (toggle.textContent = `Switch to ${other()}`));
     toggle.addEventListener("click", () => {
       chosen[name] = other();
-      history.replaceState(null, "", `?${new URLSearchParams(chosen)}`);
-      apply();
-      if (!frame) draw();
-      toggle.textContent = `Switch to ${other()}`;
+      change();
     });
     switches.append(toggle);
   }
+
+  const picker = document.createElement("details");
+  const list = document.createElement("div");
+  picker.innerHTML = "<summary>Artifacts</summary>";
+  for (const name of NAMES) {
+    const row = document.createElement("label"), tick = document.createElement("input"), note = document.createElement("small");
+    tick.type = "checkbox";
+    tick.addEventListener("change", () => {
+      chosen.artifacts = NAMES.filter((each) => (each === name ? tick.checked : chosen.artifacts.includes(each)));
+      change();
+    });
+    row.append(tick, ARTIFACTS[name].label, note);
+    list.append(row);
+    refresh.push(() => {
+      tick.checked = chosen.artifacts.includes(name);
+      const hidden = tick.checked && !placed[name];
+      note.textContent = !hidden ? "" : chosen.scene === "branch" && ARTIFACTS[name].hangs ? "canopy only" : "no room here";
+    });
+  }
+  picker.append(list);
+  switches.append(picker);
+  addEventListener("resize", () => requestAnimationFrame(() => refresh.forEach((update) => update())));
+  refresh.forEach((update) => update());
   document.body.append(switches);
 }

@@ -3,7 +3,7 @@
 {% block body %}
 <body class="home{% if site.scene == 'canopy' %} canopy{% endif %}">
 <main>
-  <button class="owl" type="button" data-owl="{{ site.owl }}" data-scene="{{ site.scene }}" aria-label="Pause the owl"><canvas></canvas></button>
+  <button class="owl" type="button" data-owl="{{ site.owl }}" data-scene="{{ site.scene }}" data-artifacts="{{ site.artifacts | join(' ') }}" aria-label="Pause the owl"><canvas></canvas></button>
   <noscript><style>.owl { display: none; }</style><img src="/owl-{{ site.owl }}.jpg" alt="A small owl on a branch, tilting its head"></noscript>
   <h1>{{ site.title }}</h1>
   <p>{{ site.intro }}</p>

@@ -59,9 +59,15 @@ nav a:hover, nav a[aria-current] { text-decoration: underline; text-decoration-c
 .canopy { position: relative; }
 .canopy .owl canvas { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 /* Only shown when previewing on your own computer. */
-.switches { position: fixed; top: 1rem; right: 1rem; display: flex; gap: .5rem; }
-.switches button { padding: .35rem .7rem; border: 1px solid var(--soft); border-radius: 4px; background: var(--paper); color: var(--soft); font: inherit; font-size: .85rem; cursor: pointer; }
-.switches button:hover { color: var(--ink); }
+.switches { position: fixed; bottom: 1rem; right: 1rem; left: 1rem; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; pointer-events: none; text-align: left; }
+.switches > * { pointer-events: auto; }
+.switches button, .switches details { padding: .35rem .7rem; border: 1px solid var(--soft); border-radius: 4px; background: var(--paper); color: var(--soft); font: inherit; font-size: .85rem; cursor: pointer; }
+.switches button:hover, .switches summary:hover { color: var(--ink); }
+.switches details { position: relative; margin: 0; }
+.switches summary { cursor: pointer; }
+.switches details div { position: absolute; bottom: calc(100% + .4rem); right: 0; width: 15rem; padding: .5rem .8rem; border: 1px solid var(--soft); border-radius: 4px; background: var(--paper); color: var(--ink); }
+.switches label { display: flex; align-items: baseline; gap: .5rem; padding: .2rem 0; cursor: pointer; }
+.switches small { margin-left: auto; color: var(--soft); }
 
 .list { list-style: none; margin: 0 0 2rem; padding: 0; }
 .list li { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; padding: .85rem 0; border-top: 1px solid var(--line); }

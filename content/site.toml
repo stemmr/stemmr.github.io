@@ -5,6 +5,8 @@ intro = "Software engineer interested in machine learning and systems programmin
 github = "https://github.com/stemmr"
 owl = "characters" # or "strokes"
 scene = "branch" # or "canopy"
+# Any of: dna, hourglass, magnifier, books, sphere, crane, computer, violin, crab
+artifacts = ["dna", "hourglass", "magnifier", "books"]
 
 # To add a post: put a .md or .ipynb file in content/posts and add an entry here.
 # The page is published at /<file name>.html

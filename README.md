@@ -20,9 +20,13 @@ The bio is in `content/about.md`, and projects are listed in `content/site.toml`
 
 ## Choose the owl
 
-Two settings in `content/site.toml` decide what visitors see on the home page. Build again after changing them.
+Three settings in `content/site.toml` decide what visitors see on the home page. Build again after changing them.
 
 - `owl`: `"characters"` draws with real ASCII characters, such as `/`, `|` and `(`. `"strokes"` draws with short strokes that turn smoothly, in a finer grid.
 - `scene`: `"branch"` shows the owl on a short branch. `"canopy"` runs the branch across the whole page, among leaves.
 
-The local preview has buttons in the top right corner that switch both. Visitors don't see them.
+- `artifacts`: the objects around the owl, in any combination: `dna`, `hourglass`, `magnifier`, `books`, `sphere`, `crane`, `computer`, `violin`, `crab`. Use `[]` for none. Three or four at a time looks best.
+
+Artifacts appear where there is room. The single branch holds only two of those that stand, one on each side of the owl. Phones show two that hang and one that stands.
+
+The local preview has buttons in the bottom right corner that switch all three. Its checklist says why an artifact isn't showing. Visitors don't see these buttons.
