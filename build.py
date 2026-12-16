@@ -215,10 +215,11 @@ def main():
         {"href": p["href"], "name": p["title"], "note": p["date"].strftime("%b %Y"), "summary": p["summary"]}
         for p in posts
     ])
-    write("projects.html", "list.html", path="/projects.html", heading="Projects", items=[
-        {"href": p["url"], "name": p["name"], "note": p["language"], "summary": p["summary"]}
-        for p in site["project"]
-    ])
+    if site["show_projects"]:
+        write("projects.html", "list.html", path="/projects.html", heading="Projects", items=[
+            {"href": p["url"], "name": p["name"], "note": p["language"], "summary": p["summary"]}
+            for p in site["project"]
+        ])
     write("404.html", "404.html", path="/404.html")
     write("feed.xml", "feed.xml")
     write("intro.html", "redirect.html")  # The old site's home page.

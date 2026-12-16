@@ -16,7 +16,7 @@ Preview it at http://localhost:4173:
 
 Notebooks are not run. Save them with their outputs, and those outputs are what gets published.
 
-The bio is in `content/about.md`, and projects are listed in `content/site.toml`.
+The bio is in `content/about.md`, and projects are listed in `content/site.toml`. The Projects page is hidden while `show_projects` is `false` there.
 
 ## Choose the owl
 
