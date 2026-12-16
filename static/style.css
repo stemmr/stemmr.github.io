@@ -53,7 +53,7 @@ nav a:hover, nav a[aria-current] { text-decoration: underline; text-decoration-c
 .home p { max-width: 27rem; margin: 0 auto 1.25rem; color: var(--soft); text-wrap: balance; }
 .home nav { justify-content: center; }
 .owl { display: block; margin: 0 auto; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.owl canvas, .home img { display: block; margin: 0 auto; width: min(100vw - 1rem, 78vh, 46rem); aspect-ratio: 1.3; }
+.owl canvas, .home img { display: block; margin: 0 auto; width: min(100vw - 1rem, 89vh, 52.4rem); aspect-ratio: 1.48; }
 /* Only shown when previewing on your own computer. */
 .switch { position: fixed; top: 1rem; right: 1rem; padding: 0.35rem 0.7rem; border: 1px solid currentColor; border-radius: 4px; background: none; color: var(--soft); font: inherit; font-size: 0.85rem; cursor: pointer; }
 .switch:hover { color: var(--ink); }

@@ -10,7 +10,7 @@
 //   characters  real ASCII characters, swinging \ ( | ) / and back
 //   strokes     short strokes that turn smoothly, in a finer grid
 //
-// Scene units: the picture is 100 tall and the owl sits at x = 50. x runs right,
+// Scene units: the picture is 148 by 100 and the owl sits at x = 50. x runs right,
 // y runs down, and z comes toward the viewer.
 //
 // The idea of marks that turn with what they draw comes from github.com/yusen-dev/living-ascii.
@@ -295,22 +295,22 @@ void wing(vec2 p, float way) {
   float lift = max(arm, 0.0), open = max(hand, 0.0);
   // Shoulder, elbow, wrist and hand. Folded, the bones make a tight Z.
   vec2 shoulder = vec2(mix(10.8, 12.5, lift), 53.0 - lift * 1.5);
-  vec2 elbow = shoulder + turnBy(mix(1.30, -0.05, lift), 11.5);
-  vec2 wrist = elbow + turnBy(mix(-1.02, -0.62, lift), 13.5);
-  vec2 tip = wrist + turnBy(mix(1.40, -0.34, open), 8.0);
+  vec2 elbow = shoulder + turnBy(mix(1.30, -0.34, lift), mix(11.5, 12.5, lift));
+  vec2 wrist = elbow + turnBy(mix(-1.02, -0.56, lift), mix(13.5, 14.5, lift));
+  vec2 tip = wrist + turnBy(mix(1.40, -0.58, open), mix(8.0, 9.0, open));
   float flutter = sin(time * 2.1 + p.x * 0.08) * 0.02 * open;
 
   // Long feathers: from the hand, then the forearm. Opening fans them apart.
   for (int i = 0; i < 9; i++) {
     float k = 1.0 - float(i) / 8.0;
-    float angle = mix(1.70 - k * 0.07, mix(1.22, -0.30, pow(k, 0.85)), open) + flutter * (1.0 + k * 2.0);
-    float size = mix(27.0, 24.0, k) * (1.0 - pow(abs(k - 0.6), 2.0) * 0.25) * mix(1.0, 0.95, open);
-    feather(p, mix(wrist, tip, k), angle, size, mix(2.5, 2.7, open), float(i) + 1.0, dim + 0.1 * mod(float(i), 2.0), FLIGHT);
+    float angle = mix(1.70 - k * 0.07, mix(1.18, -0.62, pow(k, 0.85)), open) + flutter * (1.0 + k * 2.0);
+    float size = mix(27.0, 24.0, k) * (1.0 - pow(abs(k - 0.6), 2.0) * 0.25) * mix(1.0, 1.06, open);
+    feather(p, mix(wrist, tip, k), angle, size, mix(2.5, 3.3, open), float(i) + 1.0, dim + 0.1 * mod(float(i), 2.0), FLIGHT);
   }
   for (int i = 0; i < 8; i++) {
     float k = 1.0 - float(i) / 7.0;
     float angle = mix(1.70, mix(1.78, 1.26, k), lift) + flutter;
-    feather(p, mix(elbow, wrist, k), angle, 21.0, 2.7, float(i) + 12.0, dim + 0.1 * mod(float(i), 2.0), FLIGHT);
+    feather(p, mix(elbow, wrist, k), angle, mix(21.0, 25.0, lift), mix(2.7, 3.0, lift), float(i) + 12.0, dim + 0.1 * mod(float(i), 2.0), FLIGHT);
   }
   // Shorter feathers cover the roots, in two rows.
   for (int row = 0; row < 2; row++) {
@@ -318,7 +318,7 @@ void wing(vec2 p, float way) {
     for (int i = 0; i < 12; i++) {
       float k = 1.0 - float(i) / 11.0;
       vec2 root = k > 0.6 ? mix(wrist, tip, (k - 0.6) / 0.4) : mix(shoulder, wrist, k / 0.6);
-      float angle = mix(1.64, k > 0.6 ? mix(1.15, 0.0, (k - 0.6) / 0.4) : mix(1.7, 1.2, k / 0.6), k > 0.6 ? open : lift);
+      float angle = mix(1.64, k > 0.6 ? mix(1.10, -0.3, (k - 0.6) / 0.4) : mix(1.7, 1.2, k / 0.6), k > 0.6 ? open : lift);
       feather(p, root - vec2(0.0, 1.5), angle, size, 2.5, float(i + row * 12) + 30.0, dim + 0.15, COVERT);
     }
   }
@@ -348,7 +348,7 @@ vec3 printed(vec4 ink) {
 
 void main() {
   vec2 uv = gl_FragCoord.xy * cellSize;
-  vec2 at = vec2(50.0 + (uv.x - 0.5) * 130.0, (1.0 - uv.y) * 100.0 + 5.0);
+  vec2 at = vec2(50.0 + (uv.x - 0.5) * 148.0, (1.0 - uv.y) * 100.0 + 5.0);
   float cy = cos(turned.x), sy = sin(turned.x), cp = cos(turned.y), sp = sin(turned.y), cr = cos(turned.z), sr = sin(turned.z);
   mat3 yaw = mat3(cy, 0.0, -sy, 0.0, 1.0, 0.0, sy, 0.0, cy);
   mat3 pitch = mat3(1.0, 0.0, 0.0, 0.0, cp, -sp, 0.0, sp, cp);
@@ -546,8 +546,8 @@ const owl = program(OWL);
 
 // `columns` is the fewest and most cells across; `width` is the size to aim for.
 const LOOKS = {
-  characters: { shader: CHARACTER_LOOK.replace(/LEANS/g, CHARACTERS[0].length), columns: [104, 150], width: 4.9, height: 1.6 },
-  strokes: { shader: STROKE_LOOK, columns: [130, 185], width: 4, height: 1.4 },
+  characters: { shader: CHARACTER_LOOK.replace(/LEANS/g, CHARACTERS[0].length), columns: [104, 171], width: 4.9, height: 1.6 },
+  strokes: { shader: STROKE_LOOK, columns: [130, 210], width: 4, height: 1.4 },
 };
 let look;
 
@@ -624,6 +624,7 @@ const follow = { hand: 0, lean: 0 }; // these trail behind the parts that drive 
 let time = 0;
 let moves = [];
 let nextAct = 1.1;
+let lastSpread = 0;
 let pointer = { x: 0, y: 0, seen: -99 };
 
 const smooth = (t) => t * t * t * (t * (t * 6 - 15) + 10);
@@ -671,20 +672,23 @@ const acts = {
     blink(0.05);
     return face(between(-0.08, 0.08), 0.03) + between(1.2, 2.2);
   },
-  stretch() { // crouch, spread, catch the balance, fold, settle
-    face(0, 0.12);
+  spread() { // crouch, throw the wings wide, beat them slowly, fold
+    face(0, 0.1);
     move("y", 2, 0.35);
-    move("wings", 1, 0.85, 0.2);
-    move("y", -2, 0.7, 0.35);
-    move("wings", 0.86, 0.4, 1.35);
-    move("wings", 1, 0.45, 1.8);
-    move("wings", 0, 0.8, 2.7);
-    move("y", 0, 0.8, 2.7);
-    acts.ruffle(3.5);
-    return 5.6;
+    move("wings", 1, 0.8, 0.2);
+    move("y", -2.5, 0.7, 0.35);
+    move("wings", 0.78, 0.45, 1.7);
+    move("wings", 1, 0.5, 2.15);
+    move("wings", 0.8, 0.45, 3.2);
+    move("wings", 1, 0.5, 3.65);
+    move("wings", 0, 0.9, 5.0);
+    move("y", 0, 0.9, 5.0);
+    blink(5.5);
+    lastSpread = time + 5.9;
+    return 6.5;
   },
-  ruffle(delay = 0) { // puff up, shake out, smooth down
-    move("fluff", 1, 0.3, delay);
+  ruffle(delay = 0) { // lift the feathers a little, shake out, smooth down
+    move("fluff", 0.3, 0.3, delay);
     for (let i = 0; i < 7; i++) move("roll", (i % 2 ? 1 : -1) * 0.11 * (1 - i / 7), 0.085, delay + 0.22 + i * 0.085);
     move("roll", 0, 0.15, delay + 0.85);
     move("fluff", 0, 0.9, delay + 0.9);
@@ -694,17 +698,17 @@ const acts = {
 };
 
 // A visitor sees the main movements first. After that the owl pleases itself.
-const opening = [["look", -0.8], ["look", 0.75], ["question", -1], ["rest"], ["stretch"]];
+const opening = [["look", -0.8], ["question", -1], ["rest"], ["spread"], ["look", 0.75]];
 
 function chooseAct() {
   const [name, ...values] = opening.shift() ?? [];
   if (name) return acts[name](...values);
   if (time - pointer.seen < 3 && Math.random() < 0.7) return acts.watch();
+  if (time - lastSpread > 6 && Math.random() < 0.4) return acts.spread();
   const pick = Math.random();
-  if (pick < 0.42) return acts.look();
-  if (pick < 0.64) return acts.question();
-  if (pick < 0.82) return acts.rest();
-  return pick < 0.92 ? acts.stretch() : acts.ruffle();
+  if (pick < 0.5) return acts.look();
+  if (pick < 0.75) return acts.question();
+  return pick < 0.96 ? acts.rest() : acts.ruffle();
 }
 
 function step(dt) {
@@ -731,13 +735,13 @@ function draw(grown = 1) {
   gl.uniform1f(owl.at("time"), time);
   gl.uniform1f(owl.at("blink"), body.blink);
   gl.uniform1f(owl.at("fluff"), body.fluff);
-  gl.uniform1f(owl.at("breath"), Math.sin(time * 2.1) * 0.28);
+  gl.uniform1f(owl.at("breath"), Math.sin(time * 1.6) * 0.09);
   gl.uniform1f(owl.at("lean"), follow.lean);
   gl.uniform1f(owl.at("arm"), body.wings);
   gl.uniform1f(owl.at("hand"), follow.hand);
   gl.uniform1f(owl.at("grown"), grown);
   gl.uniform3f(owl.at("turned"), body.yaw + drift(0.9, 1) * 0.012, body.pitch + drift(0.7, 4) * 0.012, body.roll + drift(0.6, 2) * 0.01);
-  gl.uniform2f(owl.at("shifted"), body.x + follow.lean * 2, body.y + Math.sin(time * 2.1 - 0.5) * 0.15);
+  gl.uniform2f(owl.at("shifted"), body.x + follow.lean * 2, body.y + Math.sin(time * 1.6 - 0.5) * 0.05);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 
   look.program.use();
