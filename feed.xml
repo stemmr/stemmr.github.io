@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0"><channel>
+<title>Arthur Stemmer</title>
+<link>https://stemmr.xyz/</link>
+<description>Arthur Stemmer writes about machine learning and systems programming.</description>
+<item>
+<title>Making Sense of Induction Heads</title>
+<link>https://stemmr.xyz/circuits.html</link>
+<guid>https://stemmr.xyz/circuits.html</guid>
+<pubDate>Mon, 04 Mar 2024 00:00:00 +0000</pubDate>
+<description>Finding the attention heads that let a small transformer repeat something it has only seen once.</description>
+</item>
+<item>
+<title>Notes From the Latent Space</title>
+<link>https://stemmr.xyz/linear-algebra.html</link>
+<guid>https://stemmr.xyz/linear-algebra.html</guid>
+<pubDate>Tue, 20 Feb 2024 00:00:00 +0000</pubDate>
+<description>A linear algebra refresher: vector spaces, bases, matrices, Jacobians and Hessians.</description>
+</item>
+</channel></rss>
