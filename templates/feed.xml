@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0"><channel>
+<title>{{ site.title | e }}</title>
+<link>{{ site.url }}/</link>
+<description>{{ site.description | e }}</description>
+{% for post in posts %}
+<item>
+<title>{{ post.title | e }}</title>
+<link>{{ site.url }}{{ post.href }}</link>
+<guid>{{ site.url }}{{ post.href }}</guid>
+<pubDate>{{ post.rss_date }}</pubDate>
+<description>{{ post.summary | e }}</description>
+</item>
+{% endfor %}
+</channel></rss>

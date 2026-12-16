@@ -1,0 +1,6 @@
+<nav>
+{% for href, name in [("/writing.html", "Writing"), ("/projects.html", "Projects"), ("/about.html", "About")] %}
+  <a href="{{ href }}"{% if path == href %} aria-current="page"{% endif %}>{{ name }}</a>
+{% endfor %}
+  <a href="{{ site.github }}">GitHub</a>
+</nav>

@@ -1,0 +1,57 @@
+title = "Arthur Stemmer"
+url = "https://stemmr.xyz"
+description = "Arthur Stemmer writes about machine learning and systems programming."
+intro = "Software engineer interested in machine learning and systems programming. Now at Iconic Works, previously at AWS building the fine-tuning service for Amazon Bedrock."
+github = "https://github.com/stemmr"
+owl = "characters" # or "strokes"
+
+# To add a post: put a .md or .ipynb file in content/posts and add an entry here.
+# The page is published at /<file name>.html
+
+[[post]]
+file = "circuits.ipynb"
+title = "Making Sense of Induction Heads"
+date = 2024-03-04
+summary = "Finding the attention heads that let a small transformer repeat something it has only seen once."
+
+[[post]]
+file = "linear-algebra.ipynb"
+title = "Notes From the Latent Space"
+date = 2024-02-20
+summary = "A linear algebra refresher: vector spaces, bases, matrices, Jacobians and Hessians."
+
+[[project]]
+name = "Mantis"
+url = "https://github.com/stemmr/Mantis"
+language = "Rust"
+summary = "An experimental ML framework, built from the tensor up."
+
+[[project]]
+name = "Shaders"
+url = "https://github.com/stemmr/shaders"
+language = "GLSL"
+summary = "Animated water and pulsing dot grids."
+
+[[project]]
+name = "Imagineer"
+url = "https://github.com/stemmr/imagineer"
+language = "Rust"
+summary = "Turns images into colored ASCII art in the terminal."
+
+[[project]]
+name = "ArXiv Daily Post"
+url = "https://github.com/stemmr/ArxivDailyPost"
+language = "Python"
+summary = "An attempt at a daily digest of the papers worth reading."
+
+[[project]]
+name = "Game of WASM"
+url = "https://github.com/stemmr/game-of-wasm"
+language = "Rust"
+summary = "Conway's Game of Life, compiled to WebAssembly."
+
+[[project]]
+name = "VacayOS"
+url = "https://github.com/stemmr/VacayOS"
+language = "Rust"
+summary = "Learning to write an operating system while on vacation."

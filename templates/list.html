@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }} | {{ site.title }}{% endblock %}
+{% block main %}
+<h1>{{ heading }}</h1>
+<ul class="list">
+{% for item in items %}
+  <li>
+    <a href="{{ item.href }}">{{ item.name }}</a>
+    <span>{{ item.note }}</span>
+    <p>{{ item.summary }}</p>
+  </li>
+{% endfor %}
+</ul>
+{% if heading == "Writing" %}
+<p><a href="/feed.xml">RSS feed</a></p>
+{% endif %}
+{% endblock %}
