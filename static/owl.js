@@ -28,8 +28,8 @@ const OWL = `#version 300 es
 precision highp float;
 uniform vec4 frame;     // scene position of the bottom left cell, and units per cell
 uniform float canopy;   // 1 when the owl sits among leaves
-uniform vec4 props[10];  // each artifact's position, size and lean; size 0 hides it
-uniform vec4 rooms[10];  // the space leaves give each one: middle and half size
+uniform vec4 props[9];  // each artifact's position, size and lean; size 0 hides it
+uniform vec4 rooms[9];  // the space leaves give each one: middle and half size
 uniform float time, blink, fluff, breath, lean, arm, hand, grown;
 uniform vec3 turned;   // head yaw, pitch and roll, in radians
 uniform vec2 shifted;  // head movement right and down
@@ -355,7 +355,7 @@ float growth(vec2 p, float inner, float outer) {
   float clumps = smoothstep(0.28, 0.55, fbm(p * 0.032 + 11.0));
   float below = p.y - branchMiddle(p.x);
   float calm = below < 0.0 ? 1.0 : smoothstep(72.0, 100.0, abs(p.x - 50.0)) * (1.0 - smoothstep(12.0, 46.0, below));
-  for (int i = 0; i < 10; i++) {
+  for (int i = 0; i < 9; i++) {
     if (rooms[i].z <= 0.0) continue;
     float gap = length((p - rooms[i].xy) / (rooms[i].zw + 6.0));
     calm *= smoothstep(0.8, 1.1, gap);
@@ -420,7 +420,7 @@ void twigs(vec2 p) {
 // Each is drawn flat, around its own origin: the hook for those that hang, and the
 // middle of the base for those that stand on the branch.
 
-const int DNA = 0, VASE = 1, HOURGLASS = 2, MAGNIFIER = 3, BOOKS = 4, SPHERE = 5, CRANE = 6, COMPUTER = 7, VIOLIN = 8, CRAB = 9;
+const int DNA = 0, VASE = 1, MAGNIFIER = 2, BOOKS = 3, SPHERE = 4, CRANE = 5, COMPUTER = 6, VIOLIN = 7, CRAB = 8;
 const vec4 WOOD = vec4(0.0, 0.58, 0.85, 0.34), BRASS = vec4(0.0, 0.36, 0.95, 0.10), CASE = vec4(0.0, 0.17, 0.52, 0.12);
 
 void put(vec4 ink, float dim, vec2 way) { best = ink; bestDim = dim; bestWay = way; found = true; }
@@ -499,26 +499,6 @@ void vase(vec2 q) { // a Greek amphora, turning once in about two minutes
     if (!prometheus(p / 0.93, time * 1.1 + which * 2.1 + 0.6)) put(CLAY, shade, level);
   } else if (h < 23.3) put(GLAZE, shade, level);
   else put(fract(around / 2.1 + 0.21) < 0.42 ? GLAZE : CLAY, shade, upright); // tongues on the shoulder and neck
-}
-
-void hourglass(vec2 q) {
-  const float RUN = 21.0, TURN = 1.8;
-  q.y += 13.5;
-  float clock = mod(time, RUN + TURN), left = max(0.0, 1.0 - clock / RUN);
-  float flip = smoothstep(0.0, 1.0, (clock - RUN) / TURN) * PI;
-  q = mat2(cos(flip), -sin(flip), sin(flip), cos(flip)) * q;
-  float ax = abs(q.x), ay = abs(q.y);
-  if (ax > 8.6 || ay > 13.5) return;
-  if (ay > 11.2) { put(WOOD, ay > 12.6 ? 0.25 : 0.0, vec2(1.0, 0.0)); return; }
-  if (ax > 6.9 && ax < 8.1) { put(WOOD, q.x > 0.0 ? 0.3 : 0.05, vec2(0.0, 1.0)); return; }
-  float glass = 0.9 + 5.0 * sqrt(smoothstep(0.0, 8.0, ay));
-  if (ax > glass + 0.55) return;
-  bool sand = q.y < 0.0 ? -q.y < 10.2 * pow(left, 0.6) - (1.0 - ax / glass) * 1.6 * step(0.02, left)
-                        : q.y > 11.2 - 8.6 * pow(1.0 - left, 0.6) + ax * 0.42;
-  if (sand && ax < glass - 0.2) put(vec4(0.0, 0.34, 0.95, 0.0), 0.1 + q.x * 0.03, vec2(1.0, q.x * 0.1));
-  else if (ax < 0.5 && q.y > -1.0 && left > 0.0) put(ORANGE, 0.0, vec2(0.0, 1.0));
-  else if (ax > glass - 0.6) put(vec4(0.75, 0.22, 0.0, 0.12), 0.0, vec2(-q.x * 0.25, ay > 3.0 ? 2.0 : 1.0));
-  else put(PAPER, -0.3, vec2(0.0, 1.0));
 }
 
 void magnifier(vec2 q, float lean) { // the second pass enlarges what the lens is over
@@ -659,7 +639,7 @@ void crab(vec2 q, float stride) {
 
 // Wings pass in front of the things that hang, and behind the ones on the branch.
 void artifacts(vec2 p, bool front) {
-  for (int i = 0; i < 10 && !found; i++) {
+  for (int i = 0; i < 9 && !found; i++) {
     vec4 prop = props[i]; // position, size and lean
     if (prop.z <= 0.0) continue;
     bool hangs = i == DNA || i == MAGNIFIER || i == SPHERE || i == CRANE || i == VIOLIN;
@@ -669,7 +649,6 @@ void artifacts(vec2 p, bool front) {
     if (abs(q.x) > 18.0 || q.y > 47.0 || (!hangs && q.y < -30.0)) continue;
     if (i == DNA) dna(q);
     else if (i == VASE) vase(q);
-    else if (i == HOURGLASS) hourglass(q);
     else if (i == MAGNIFIER) magnifier(q, prop.w);
     else if (i == BOOKS) books(q);
     else if (i == SPHERE) sphere(q);
@@ -1029,7 +1008,6 @@ function resize() {
 const ARTIFACTS = {
   dna: { label: "DNA strand", hangs: true, wide: 15, tall: 44 },
   vase: { label: "Greek vase", wide: 20, tall: 31 },
-  hourglass: { label: "Hourglass", wide: 17, tall: 27 },
   magnifier: { label: "Magnifying glass", hangs: true, wide: 24, tall: 43 },
   books: { label: "Books", wide: 26, tall: 23 },
   sphere: { label: "Armillary sphere", hangs: true, wide: 29, tall: 32 },
@@ -1068,35 +1046,40 @@ function arrange() {
   }
   if (crab) stand("crab", 79);
 
-  const roomy = view.right - view.left > 200;
-  if (!roomy) { // phones and narrow windows: two hang, and one or two stand
-    const phone = button.clientWidth < 500;
+  if (view.right - view.left < 200) { // phones and narrow windows
     const size = view.top < -50 ? 1.3 : 1;
     const hooks = [view.left + 22 * size, view.right - 22 * size];
-    hanging.slice(0, 2).forEach((name, i) => (placed[name] = { x: hooks[i], y: view.top + 7, size }));
-    standing.slice(0, phone ? 1 : 2).forEach((name, i) => stand(name, [-7, 110][i]));
+    hanging.filter((name) => name !== "crane").slice(0, 2).forEach((name, i) => (placed[name] = { x: hooks[i], y: view.top + 7, size }));
+    if (hanging.includes("crane") && view.top < -18) placed.crane = { x: 50, y: view.top + 5 * size, size }; // between them, above the owl
+    standing.slice(0, 2).forEach((name, i) => stand(name, [-7, 110][i]));
     return;
   }
 
   // Wide windows: fill both sides from the owl outward, past the tips of its wings.
-  const fill = (names, put) => {
-    const used = { left: 0, right: 0 };
-    const space = { left: -26 - view.left, right: view.right - 126 };
-    for (const name of names) {
+  const pack = (names, left, right) => {
+    const sides = [{ edge: left, way: -1, free: left - view.left }, { edge: right, way: 1, free: view.right - right }];
+    const spots = {};
+    for (const name of [...names].sort((a, b) => ARTIFACTS[b].wide - ARTIFACTS[a].wide)) {
       const { wide } = ARTIFACTS[name];
-      const side = space.left - used.left >= space.right - used.right ? "left" : "right";
-      if (used[side] + wide > space[side]) continue;
-      const along = used[side] + wide / 2;
-      put(name, side === "left" ? -26 - along : 126 + along);
-      used[side] += wide + 6;
+      const side = sides[0].free >= sides[1].free ? sides[0] : sides[1];
+      if (wide > side.free) return null;
+      spots[name] = side.edge + (side.way * wide) / 2;
+      side.edge += side.way * (wide + 4);
+      side.free -= wide + 4;
     }
+    return spots;
   };
+  const fill = (names, left, right, put) => {
+    let kept = [];
+    for (const name of names) if (pack([...kept, name], left, right)) kept = [...kept, name];
+    for (const [name, x] of Object.entries(pack(kept, left, right))) put(name, x);
+  };
+  const crane = hanging.includes("crane");
+  if (crane) placed.crane = { x: -6, y: Math.max(view.top + 5, -6), size: 1 };
   const hook = Math.max(view.top + 7, -10);
-  fill(hanging.filter((name) => name !== "crane"), (name, x) => (placed[name] = { x, y: hook, size: 1 }));
-  if (hanging.includes("crane")) placed.crane = { x: -6, y: Math.max(view.top + 5, -6), size: 1 };
-  const beside = standing.find((name) => ["vase", "hourglass"].includes(name)); // slim enough to stand by the owl
-  if (beside) stand(beside, 4);
-  fill(standing.filter((name) => name !== beside), stand);
+  fill(hanging.filter((name) => name !== "crane"), crane ? -27 : -20, 120, (name, x) => (placed[name] = { x, y: hook, size: 1 }));
+  if (standing.includes("vase")) stand("vase", 4); // slim enough to stand by the owl
+  fill(standing.filter((name) => name !== "vase"), -26, 126, stand);
 }
 
 /** Move the artifacts for this moment. Returns the magnifier's lens, in pixels. */
