@@ -458,17 +458,20 @@ bool limb(vec2 p, vec2 a, vec2 b, float ra, float rb) {
   return true;
 }
 
-// Prometheus bringing the fire, striding right. About 14 units tall, and y points up.
-bool prometheus(vec2 p) {
+// Prometheus bringing the fire, running right. About 14 units tall, and y points up.
+bool prometheus(vec2 p, float phase) {
   vec2 flame = (p - vec2(7.3, 12.5)) / vec2(1.6, 2.0);
   if (length(flame) < 1.0) { put(length(flame + vec2(0.0, 0.3)) < 0.45 ? YELLOW : RED, 0.0, vec2(0.2, 1.0)); return true; }
   vec2 hip = vec2(-0.6, 5.3), neck = vec2(0.7, 8.8);
   if (length(p - vec2(1.2, 10.8)) < 1.5) { put(GLAZE, 0.0, vec2(1.0, 0.0)); return true; }
   if (limb(p, neck, hip, 1.8, 1.4)) return true;
   if (limb(p, neck, vec2(4.6, 8.2), 0.9, 0.8) || limb(p, vec2(4.6, 8.2), vec2(6.9, 10.6), 0.8, 0.6)) return true; // the raised arm
-  if (limb(p, hip, vec2(3.0, 4.2), 1.35, 1.0) || limb(p, vec2(3.0, 4.2), vec2(3.4, 0.9), 1.0, 0.8) || limb(p, vec2(3.4, 0.8), vec2(5.2, 0.8), 0.7, 0.6)) return true;
-  if (limb(p, hip, vec2(-3.2, 3.3), 1.35, 1.0) || limb(p, vec2(-3.2, 3.3), vec2(-6.6, 1.2), 1.0, 0.7)) return true;
-  if (inside(p, vec2(0.6, 10.2), vec2(-8.4, 8.6), vec2(-3.0, 4.4))) { put(vec4(0.15, 0.95, 0.65, 0.55), 0.0, vec2(1.0, -0.3)); return true; } // his cloak
+  for (int i = 0; i < 2; i++) {
+    float step = phase + float(i) * PI, swing = sin(step), fold = swing - 0.25 - 1.1 * max(0.0, cos(step));
+    vec2 knee = hip + 2.7 * vec2(sin(swing), -cos(swing)), foot = knee + 2.6 * vec2(sin(fold), -cos(fold));
+    if (limb(p, hip, knee, 1.35, 1.0) || limb(p, knee, foot, 1.0, 0.75)) return true;
+  }
+  if (inside(p, vec2(0.6, 10.2), vec2(-8.2, 8.2 + sin(phase * 2.0)), vec2(-3.0, 4.6 + 0.4 * sin(phase * 2.0 + 1.0)))) { put(vec4(0.15, 0.95, 0.65, 0.55), 0.0, vec2(1.0, -0.3)); return true; } // his cloak
   return false;
 }
 
@@ -492,7 +495,8 @@ void vase(vec2 q) { // a Greek amphora, turning once in about two minutes
   else if (h < 7.8) put(GLAZE, shade, level);
   else if (h < 21.6) {
     vec2 p = vec2(mod(around + 10.47, 20.94) - 10.47, h - 7.9); // three of him, so one is always in view
-    if (!prometheus(p / 0.93)) put(CLAY, shade, level);
+    float which = floor((around + 10.47) / 20.94); // each a little further into his stride
+    if (!prometheus(p / 0.93, time * 1.1 + which * 2.1 + 0.6)) put(CLAY, shade, level);
   } else if (h < 23.3) put(GLAZE, shade, level);
   else put(fract(around / 2.1 + 0.21) < 0.42 ? GLAZE : CLAY, shade, upright); // tongues on the shoulder and neck
 }
