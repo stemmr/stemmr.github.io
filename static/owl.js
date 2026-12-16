@@ -458,24 +458,21 @@ bool limb(vec2 p, vec2 a, vec2 b, float ra, float rb) {
   return true;
 }
 
-// A runner in a torch race, about 10 units tall, facing right. Here y points up.
-bool runner(vec2 p, float phase) {
-  if (length(p - vec2(4.7, 10.3)) < 1.15) { put(RED, 0.0, vec2(0.3, 1.0)); return true; } // the flame
-  vec2 hip = vec2(-0.2, 4.5), neck = vec2(0.7, 7.5);
-  if (length(p - vec2(1.1, 9.4)) < 1.55) { put(GLAZE, 0.0, vec2(1.0, 0.0)); return true; }
-  if (limb(p, neck, hip, 1.75, 1.35) || limb(p, neck, vec2(4.2, 8.5), 0.75, 0.7)) return true;
-  float back = sin(phase) * 0.5;
-  vec2 elbow = neck + vec2(-2.1, -1.5 + back);
-  if (limb(p, neck, elbow, 0.8, 0.7) || limb(p, elbow, elbow + vec2(-0.6 - back, -1.9), 0.7, 0.6)) return true;
-  for (int i = 0; i < 2; i++) {
-    float step = phase + float(i) * PI, swing = sin(step) * 0.95, fold = swing - 0.25 - 1.1 * max(0.0, cos(step));
-    vec2 knee = hip + 2.5 * vec2(sin(swing), -cos(swing));
-    if (limb(p, hip, knee, 1.25, 0.95) || limb(p, knee, knee + 2.4 * vec2(sin(fold), -cos(fold)), 0.95, 0.75)) return true;
-  }
+// Prometheus bringing the fire, striding right. About 14 units tall, and y points up.
+bool prometheus(vec2 p) {
+  vec2 flame = (p - vec2(7.3, 12.5)) / vec2(1.6, 2.0);
+  if (length(flame) < 1.0) { put(length(flame + vec2(0.0, 0.3)) < 0.45 ? YELLOW : RED, 0.0, vec2(0.2, 1.0)); return true; }
+  vec2 hip = vec2(-0.6, 5.3), neck = vec2(0.7, 8.8);
+  if (length(p - vec2(1.2, 10.8)) < 1.5) { put(GLAZE, 0.0, vec2(1.0, 0.0)); return true; }
+  if (limb(p, neck, hip, 1.8, 1.4)) return true;
+  if (limb(p, neck, vec2(4.6, 8.2), 0.9, 0.8) || limb(p, vec2(4.6, 8.2), vec2(6.9, 10.6), 0.8, 0.6)) return true; // the raised arm
+  if (limb(p, hip, vec2(3.0, 4.2), 1.35, 1.0) || limb(p, vec2(3.0, 4.2), vec2(3.4, 0.9), 1.0, 0.8) || limb(p, vec2(3.4, 0.8), vec2(5.2, 0.8), 0.7, 0.6)) return true;
+  if (limb(p, hip, vec2(-3.2, 3.3), 1.35, 1.0) || limb(p, vec2(-3.2, 3.3), vec2(-6.6, 1.2), 1.0, 0.7)) return true;
+  if (inside(p, vec2(0.6, 10.2), vec2(-8.4, 8.6), vec2(-3.0, 4.4))) { put(vec4(0.15, 0.95, 0.65, 0.55), 0.0, vec2(1.0, -0.3)); return true; } // his cloak
   return false;
 }
 
-void vase(vec2 q) { // a Greek amphora, with runners circling it
+void vase(vec2 q) { // a Greek amphora, turning once in about two minutes
   float h = -q.y, ax = abs(q.x);
   if (h < 0.0 || h > 31.0 || ax > 11.0) return;
   float t = clamp((h - 3.0) / 21.0, 0.0, 1.0);
@@ -487,18 +484,17 @@ void vase(vec2 q) { // a Greek amphora, with runners circling it
     else if (taper(p, vec2(6.8, 26.8), vec2(7.0, 20.5), 0.8, 0.8) > 0.0) put(GLAZE, 0.0, vec2(0.0, 1.0));
     return;
   }
-  float around = asin(clamp(q.x / edge, -1.0, 1.0)) * 10.0; // along the surface
+  float around = asin(clamp(q.x / edge, -1.0, 1.0)) * 10.0 - time * 0.55; // along the surface, 63 units all the way round
   vec2 level = vec2(1.0, q.x * 0.03), upright = vec2(q.x * 0.04, 1.0);
-  float drift = around - time * 2.2;
   if (h < 2.4 || h > 28.8) put(GLAZE, shade, level);
   else if (h < 3.4) put(CLAY, 0.4, level);
-  else if (h < 6.6) put(abs(fract(drift / 3.14) - 0.5) < 0.42 * (1.0 - (h - 3.4) / 3.8) ? GLAZE : CLAY, shade, upright); // rays
-  else if (h < 8.4) put(GLAZE, shade, level);
-  else if (h < 20.2) {
-    vec2 p = vec2(mod(drift, 12.566) - 6.283, h - 8.6);
-    if (!runner(p, time * 4.5 + floor(drift / 12.566) * 1.9)) put(CLAY, shade, level);
-  } else if (h < 22.0) put(GLAZE, shade, level);
-  else put(fract(drift / 2.1) < 0.42 ? GLAZE : CLAY, shade, upright); // tongues on the shoulder and neck
+  else if (h < 6.2) put(abs(fract(around / 3.14) - 0.5) < 0.42 * (1.0 - (h - 3.4) / 3.4) ? GLAZE : CLAY, shade, upright); // rays
+  else if (h < 7.8) put(GLAZE, shade, level);
+  else if (h < 21.6) {
+    vec2 p = vec2(mod(around + 10.47, 20.94) - 10.47, h - 7.9); // three of him, so one is always in view
+    if (!prometheus(p / 0.93)) put(CLAY, shade, level);
+  } else if (h < 23.3) put(GLAZE, shade, level);
+  else put(fract(around / 2.1 + 0.21) < 0.42 ? GLAZE : CLAY, shade, upright); // tongues on the shoulder and neck
 }
 
 void hourglass(vec2 q) {
