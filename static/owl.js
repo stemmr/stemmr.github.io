@@ -9,8 +9,11 @@
 // There are two looks, set by `owl` in content/site.toml:
 //   characters  real ASCII characters, swinging \ ( | ) / and back
 //   strokes     short strokes that turn smoothly, in a finer grid
+// And two scenes, set by `scene`:
+//   branch      the owl on a short branch, on bare paper
+//   canopy      the branch crosses the whole page, among leaves
 //
-// Scene units: the picture is 148 by 100 and the owl sits at x = 50. x runs right,
+// Scene units: the stage is 148 by 100 and the owl sits at x = 50. x runs right,
 // y runs down, and z comes toward the viewer.
 //
 // The idea of marks that turn with what they draw comes from github.com/yusen-dev/living-ascii.
@@ -23,7 +26,8 @@ void main() {
 
 const OWL = `#version 300 es
 precision highp float;
-uniform vec2 cellSize;
+uniform vec4 frame;     // scene position of the bottom left cell, and units per cell
+uniform float canopy;   // 1 when the owl sits among leaves
 uniform float time, blink, fluff, breath, lean, arm, hand, grown;
 uniform vec3 turned;   // head yaw, pitch and roll, in radians
 uniform vec2 shifted;  // head movement right and down
@@ -101,12 +105,12 @@ float bodyShape(vec3 p) {
 }
 float branchMiddle(float x) { return 91.0 - (x - 50.0) * 0.085 + sin(x * 0.09) * 1.2; }
 float branchShape(vec3 p) {
-  float girth = mix(4.7, 3.5, (p.x + 15.0) / 130.0);
+  float girth = clamp(mix(4.7, 3.5, (p.x + 15.0) / 130.0), 2.2, 6.4);
   float knots = (fbm(vec2(p.x * 0.17, 3.0)) - 0.5) * 2.6 + exp(-pow((p.x - 20.0) * 0.16, 2.0)) * 1.2;
   float around = atan(p.y - branchMiddle(p.x), p.z);
   float bark = (fbm(vec2(p.x * 0.2, around * 2.6)) - 0.5) * 2.2;
   float d = length(vec2(p.y - branchMiddle(p.x), p.z)) - girth - knots - bark;
-  d = max(d, abs(p.x - 50.0) - 60.0 + noise(p.yz * 0.8) * 3.0);
+  d = max(d, abs(p.x - 50.0) - (canopy > 0.5 ? 999.0 : 60.0) + noise(p.yz * 0.8) * 3.0);
   return join(d, capsule(p, vec3(86.0, 87.0, 1.0), vec3(95.0, 75.0, 4.0), 2.3, 1.3) - bark * 0.4, 2.5) * 0.75;
 }
 vec2 feetShape(vec3 p) { // toes, claws
@@ -339,6 +343,71 @@ void leaves(vec2 p) {
   feather(p, twig + vec2(-1.5, 3.0), 0.12 - stir * 1.6, 12.5, 2.9, 82.0, 0.1, LEAF);
 }
 
+// --- The canopy: leaves at three depths, and the twigs they grow on ---
+
+const vec4 FRESH = vec4(0.42, 0.0, 0.95, 0.0), DEEP = vec4(0.88, 0.05, 0.85, 0.16);
+
+// How thickly leaves grow at a point, leaving a clearing for the owl and the text.
+float growth(vec2 p, float inner, float outer) {
+  float away = length((p - vec2(50.0, 54.0)) / vec2(88.0, 62.0));
+  float clumps = smoothstep(0.28, 0.55, fbm(p * 0.032 + 11.0));
+  float below = p.y - branchMiddle(p.x);
+  float calm = below < 0.0 ? 1.0 : smoothstep(72.0, 100.0, abs(p.x - 50.0)) * (1.0 - smoothstep(12.0, 46.0, below));
+  return smoothstep(inner, outer, away) * mix(0.55, 1.0, clumps) * calm;
+}
+
+void foliage(vec2 p, float size, float seed, float inner, float outer, float strength, float dim) {
+  vec2 middle = floor(p / size);
+  float top = -1.0;
+  for (int i = 0; i < 9; i++) {
+    vec2 c = middle + vec2(i % 3 - 1, i / 3 - 1);
+    float a = hash(c + seed), b = hash(c * 1.7 + seed + 5.3), above = hash(c * 2.3 + seed + 9.1);
+    if (above < top) continue;
+    vec2 at = (c + 0.5 + (vec2(a, b) - 0.5) * 0.9) * size;
+    float wanted = growth(at, inner, outer);
+    // In front, small sprays also grow along the branch itself.
+    if (seed > 50.0) wanted = max(wanted, 0.55 * smoothstep(48.0, 62.0, abs(at.x - 50.0)) * exp(-pow((at.y - branchMiddle(at.x) + 4.0) / 9.0, 2.0)));
+    if (hash(c * 3.1 + seed + 2.7) > wanted) continue;
+    // Leaves on the same spray point much the same way. Each one nods in the wind.
+    float angle = 1.3 + (noise(at * 0.03 + seed) - 0.5) * 4.2 + (b - 0.5) * 1.2;
+    angle += sin(time * 1.3 + a * 6.28 + at.x * 0.06) * 0.07 + wind(at) * 0.07;
+    vec2 d = vec2(cos(angle), sin(angle)), side = vec2(-d.y, d.x), o = (p - at) / (size * (0.95 + 0.45 * a));
+    float l = dot(o, d) + 0.5;
+    if (l < 0.0 || l > 1.0) continue;
+    float x = dot(o, side) / (0.27 * sin(PI * pow(l, 0.72)) + 0.004);
+    if (abs(x) > 1.0) continue;
+    top = above;
+    found = true;
+    float rib = smoothstep(0.2, 0.08, abs(x)) * (1.0 - l * 0.6);
+    best = mix(FRESH, DEEP, clamp(b * 0.9 + rib * 0.5 + (x > 0.0 ? 0.15 : -0.1), 0.0, 1.0)) * strength;
+    bestDim = dim + (x > 0.0 ? 0.16 : -0.06) + rib * 0.35;
+    bestWay = normalize(d + side * sign(x) * 0.7); // veins
+  }
+}
+
+void twig(vec2 p, vec2 a, vec2 b, float ra, float rb) {
+  p.x += sin(time * 0.9 + a.x) * 0.5;
+  if (taper(p, a, b, ra, rb) < (noise(p * 0.7) - 0.5) * 0.8) return;
+  best = vec4(0.0, 0.10, 0.25, 0.80);
+  bestDim = 0.1;
+  bestWay = b - a;
+  found = true;
+}
+
+void twigs(vec2 p) {
+  twig(p, vec2(95.0, 75.0), vec2(112.0, 52.0), 1.3, 1.0);
+  twig(p, vec2(112.0, 52.0), vec2(134.0, 36.0), 1.0, 0.5);
+  twig(p, vec2(112.0, 52.0), vec2(116.0, 26.0), 0.9, 0.4);
+  twig(p, vec2(-22.0, 95.0), vec2(-38.0, 66.0), 1.9, 1.3);
+  twig(p, vec2(-38.0, 66.0), vec2(-34.0, 34.0), 1.3, 0.7);
+  twig(p, vec2(-38.0, 66.0), vec2(-66.0, 44.0), 1.2, 0.6);
+  twig(p, vec2(-34.0, 34.0), vec2(-16.0, 12.0), 0.7, 0.4);
+  twig(p, vec2(-70.0, -62.0), vec2(-22.0, -24.0), 2.6, 1.7);
+  twig(p, vec2(-22.0, -24.0), vec2(14.0, -6.0), 1.7, 0.6);
+  twig(p, vec2(176.0, -58.0), vec2(124.0, -20.0), 2.4, 1.5);
+  twig(p, vec2(124.0, -20.0), vec2(88.0, -4.0), 1.5, 0.5);
+}
+
 vec3 printed(vec4 ink) {
   return mix(vec3(1.0), vec3(0.086, 0.635, 0.863), ink.x) * mix(vec3(1.0), vec3(0.902, 0.247, 0.565), ink.y)
        * mix(vec3(1.0), vec3(1.0, 0.824, 0.10), ink.z) * mix(vec3(1.0), vec3(0.114, 0.106, 0.094), ink.w);
@@ -347,8 +416,7 @@ vec3 printed(vec4 ink) {
 // --- Putting it together ---
 
 void main() {
-  vec2 uv = gl_FragCoord.xy * cellSize;
-  vec2 at = vec2(50.0 + (uv.x - 0.5) * 148.0, (1.0 - uv.y) * 100.0 + 5.0);
+  vec2 at = frame.xy + gl_FragCoord.xy * frame.zw;
   float cy = cos(turned.x), sy = sin(turned.x), cp = cos(turned.y), sp = sin(turned.y), cr = cos(turned.z), sr = sin(turned.z);
   mat3 yaw = mat3(cy, 0.0, -sy, 0.0, 1.0, 0.0, sy, 0.0, cy);
   mat3 pitch = mat3(1.0, 0.0, 0.0, 0.0, cp, -sp, 0.0, sp, cp);
@@ -361,7 +429,9 @@ void main() {
   float d = 0.0, nearest = 99.0;
   vec3 close = p;
   bool hit = false;
-  for (int i = 0; i < 56; i++) {
+  // Only march where the owl or the branch can be.
+  bool near = abs(at.x - 50.0) < 38.0 || abs(at.y - branchMiddle(at.x)) < 12.0 || abs(at.x - 91.0) < 9.0;
+  for (int i = 0; near && i < 56; i++) {
     d = scene(p);
     if (d < nearest) { nearest = d; close = p; }
     if (d < 0.08) { hit = true; break; }
@@ -375,7 +445,14 @@ void main() {
   vec4 ink = PAPER;
   vec2 way = vec2(0.0, 1.0);
   float shade = 0.0, present = 0.0, spot = 0.0, loose = 1.0;
-  if (hit || stray) {
+  found = false;
+  if (canopy > 0.5) foliage(at, 18.0, 61.0, 1.12, 1.45, 1.0, 0.14);
+  if (found) { // a leaf in front of everything
+    ink = best;
+    shade = bestDim;
+    way = bestWay;
+    present = 1.0;
+  } else if (hit || stray) {
     int part = partAt(p);
     vec3 n = normalAt(p), flow = vec3(0.0, 1.0, 0.0), q = headPoint(p);
     if (part == HEAD) { ink = headInk(q, gust, flow); flow = fromHead * flow; }
@@ -398,14 +475,21 @@ void main() {
     way = flow.xy;
     present = hit ? 1.0 : 0.55;
   } else {
+    if (canopy > 0.5) {
+      foliage(at, 9.0, 7.0, 0.42, 0.82, 0.32, -0.1);
+      twigs(at);
+      foliage(at, 13.0, 23.0, 0.8, 1.08, 0.9, 0.0);
+    }
+    bool behind = found;
     found = false;
     tail(at);
     wing(at, -1.0);
     wing(at, 1.0);
+    if (found) bestDim += 0.3 * (1.0 - smoothstep(15.0, 26.0, abs(at.x - 50.0)));
     leaves(at);
-    if (found) {
+    if (found || behind) {
       ink = best;
-      shade = bestDim + 0.3 * (1.0 - smoothstep(15.0, 26.0, abs(at.x - 50.0)));
+      shade = bestDim;
       way = bestWay;
       present = 1.0;
     }
@@ -425,7 +509,7 @@ void main() {
   vec4 pure = most > 0.12 ? ink / most : vec4(0.75, 0.15, 0.0, 0.12);
   pure.w += smoothstep(0.35, 0.95, shade) * 0.5 * step(0.12, most);
   // On load the marks spread outward from the face.
-  present *= smoothstep(0.0, 0.5, grown * 2.2 - length(at - vec2(50.0, 36.0)) / 60.0 - noise(at * 0.3) * 0.4);
+  present *= smoothstep(0.0, 0.5, grown - length(at - vec2(50.0, 36.0)) / 60.0 - noise(at * 0.3) * 0.4);
   outColor = vec4(printed(clamp(pure, 0.0, 1.0)), clamp(weight, 0.0, 1.0) * present);
   outWay = vec4(fract(atan(way.y, way.x) / PI + 1.0), spot, 0.0, 1.0);
 }`;
@@ -502,14 +586,21 @@ void main() {
 
 const button = document.querySelector(".owl");
 const canvas = button.querySelector("canvas");
-let chosen = new URLSearchParams(location.search).get("owl");
-if (chosen !== "characters" && chosen !== "strokes") chosen = button.dataset.look;
+
+// The owl's look and scene come from site.toml. ?owl= and ?scene= override them.
+const CHOICES = { owl: ["characters", "strokes"], scene: ["branch", "canopy"] };
+const chosen = {};
+for (const [name, options] of Object.entries(CHOICES)) {
+  const asked = new URLSearchParams(location.search).get(name);
+  chosen[name] = options.includes(asked) ? asked : button.dataset[name];
+}
+
 const gl = canvas.getContext("webgl2", { antialias: false });
 
 /** Swap in a picture when the owl can't be drawn live. */
 function showStill() {
   const still = new Image();
-  still.src = `/owl-${chosen}.jpg`;
+  still.src = `/owl-${chosen.owl}.jpg`;
   still.alt = "A small owl on a branch, tilting its head";
   button.replaceWith(still);
 }
@@ -551,9 +642,10 @@ const LOOKS = {
 };
 let look;
 
-function choose(name) {
-  look = LOOKS[name];
+function apply() {
+  look = LOOKS[chosen.owl];
   look.program ??= program(look.shader);
+  document.body.classList.toggle("canopy", chosen.scene === "canopy");
   resize();
 }
 
@@ -562,6 +654,8 @@ const glyphs = texture();
 const buffer = gl.createFramebuffer();
 let cell = [5, 7]; // in pixels
 let grid = [1, 1];
+let framing = [0, 0, 1, 1]; // see the shader
+let farthest = 100; // from the owl's face to the farthest corner
 
 /** Draw the sheet of characters, each one fitted inside a cell of its own. */
 function typeset() {
@@ -600,11 +694,18 @@ function resize() {
   canvas.height = Math.round(canvas.clientHeight * ratio);
   // Cells are a whole number of pixels, so every one is identical and sharp.
   const [fewest, most] = look.columns;
-  const across = Math.max(fewest, Math.min(most, canvas.clientWidth / look.width));
-  const wide = Math.max(5, Math.round(canvas.width / across));
+  const across = Math.max(fewest, Math.min(most, button.clientWidth / look.width));
+  const wide = Math.max(5, Math.round((button.clientWidth * ratio) / across));
   cell = [wide, Math.round(wide * look.height)];
   if (look === LOOKS.characters) typeset();
   grid = [Math.ceil(canvas.width / cell[0]), Math.ceil(canvas.height / cell[1])];
+  // The button is the stage. The canvas matches it, or covers the page in the canopy.
+  const stage = button.getBoundingClientRect(), all = canvas.getBoundingClientRect();
+  const x = 148 / (stage.width * ratio), y = 100 / (stage.height * ratio); // units per pixel
+  const left = -24 - (stage.left - all.left) * ratio * x, top = 5 - (stage.top - all.top) * ratio * y;
+  const right = left + canvas.width * x, bottom = top + canvas.height * y;
+  framing = [left, bottom, cell[0] * x, -cell[1] * y];
+  farthest = Math.hypot(Math.max(50 - left, right - 50), Math.max(36 - top, bottom - 36));
   gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
   maps.forEach((map, i) => {
     gl.bindTexture(gl.TEXTURE_2D, map);
@@ -731,7 +832,8 @@ function draw(grown = 1) {
   owl.use();
   gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
   gl.viewport(0, 0, ...grid);
-  gl.uniform2f(owl.at("cellSize"), cell[0] / canvas.width, cell[1] / canvas.height);
+  gl.uniform4f(owl.at("frame"), ...framing);
+  gl.uniform1f(owl.at("canopy"), chosen.scene === "canopy" ? 1 : 0);
   gl.uniform1f(owl.at("time"), time);
   gl.uniform1f(owl.at("blink"), body.blink);
   gl.uniform1f(owl.at("fluff"), body.fluff);
@@ -739,7 +841,7 @@ function draw(grown = 1) {
   gl.uniform1f(owl.at("lean"), follow.lean);
   gl.uniform1f(owl.at("arm"), body.wings);
   gl.uniform1f(owl.at("hand"), follow.hand);
-  gl.uniform1f(owl.at("grown"), grown);
+  gl.uniform1f(owl.at("grown"), grown * (farthest / 60 + 0.9));
   gl.uniform3f(owl.at("turned"), body.yaw + drift(0.9, 1) * 0.012, body.pitch + drift(0.7, 4) * 0.012, body.roll + drift(0.6, 2) * 0.01);
   gl.uniform2f(owl.at("shifted"), body.x + follow.lean * 2, body.y + Math.sin(time * 1.6 - 0.5) * 0.05);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -796,29 +898,34 @@ function rest() {
 
 button.addEventListener("click", () => (frame ? pause() : play()));
 addEventListener("pointermove", (e) => (pointer = { x: e.clientX, y: e.clientY, seen: time }));
-new ResizeObserver(() => {
+const sizes = new ResizeObserver(() => {
   resize();
   if (!frame) draw();
-}).observe(canvas);
+});
+sizes.observe(canvas);
+sizes.observe(button);
 reducedMotion.addEventListener("change", () => (reducedMotion.matches ? rest() : play()));
 
-choose(chosen);
+apply();
 if (reducedMotion.matches) rest();
 else play();
 
-// When previewing on your own computer, offer a switch between the two looks.
+// When previewing on your own computer, offer switches for the look and the scene.
 if (["localhost", "127.0.0.1"].includes(location.hostname)) {
-  const toggle = document.createElement("button");
-  const other = () => (chosen === "strokes" ? "characters" : "strokes");
-  const label = () => (toggle.textContent = `Switch to ${other()}`);
-  toggle.className = "switch";
-  toggle.addEventListener("click", () => {
-    chosen = other();
-    history.replaceState(null, "", `?owl=${chosen}`);
-    choose(chosen);
-    if (!frame) draw();
-    label();
-  });
-  label();
-  document.body.append(toggle);
+  const switches = document.createElement("div");
+  switches.className = "switches";
+  for (const [name, options] of Object.entries(CHOICES)) {
+    const toggle = document.createElement("button");
+    const other = () => options.find((option) => option !== chosen[name]);
+    toggle.textContent = `Switch to ${other()}`;
+    toggle.addEventListener("click", () => {
+      chosen[name] = other();
+      history.replaceState(null, "", `?${new URLSearchParams(chosen)}`);
+      apply();
+      if (!frame) draw();
+      toggle.textContent = `Switch to ${other()}`;
+    });
+    switches.append(toggle);
+  }
+  document.body.append(switches);
 }

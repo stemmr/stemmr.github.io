@@ -20,9 +20,9 @@ The bio is in `content/about.md`, and projects are listed in `content/site.toml`
 
 ## Choose the owl
 
-The owl on the home page has two looks. Set the one visitors see in `content/site.toml`, then build again:
+Two settings in `content/site.toml` decide what visitors see on the home page. Build again after changing them.
 
-- `owl = "characters"`: real ASCII characters, such as `/`, `|` and `(`
-- `owl = "strokes"`: short strokes that turn smoothly, in a finer grid
+- `owl`: `"characters"` draws with real ASCII characters, such as `/`, `|` and `(`. `"strokes"` draws with short strokes that turn smoothly, in a finer grid.
+- `scene`: `"branch"` shows the owl on a short branch. `"canopy"` runs the branch across the whole page, among leaves.
 
-The local preview has a button in the top right corner that switches between them. Visitors don't see it.
+The local preview has buttons in the top right corner that switch both. Visitors don't see them.

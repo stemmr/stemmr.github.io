@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block scripts %}<script type="module" src="/owl.js"></script>{% endblock %}
 {% block body %}
-<body class="home">
+<body class="home{% if site.scene == 'canopy' %} canopy{% endif %}">
 <main>
-  <button class="owl" type="button" data-look="{{ site.owl }}" aria-label="Pause the owl"><canvas></canvas></button>
+  <button class="owl" type="button" data-owl="{{ site.owl }}" data-scene="{{ site.scene }}" aria-label="Pause the owl"><canvas></canvas></button>
   <noscript><style>.owl { display: none; }</style><img src="/owl-{{ site.owl }}.jpg" alt="A small owl on a branch, tilting its head"></noscript>
   <h1>{{ site.title }}</h1>
   <p>{{ site.intro }}</p>

@@ -4,6 +4,7 @@ description = "Arthur Stemmer writes about machine learning and systems programm
 intro = "Software engineer interested in machine learning and systems programming. Now at Iconic Works, previously at AWS building the fine-tuning service for Amazon Bedrock."
 github = "https://github.com/stemmr"
 owl = "characters" # or "strokes"
+scene = "branch" # or "canopy"
 
 # To add a post: put a .md or .ipynb file in content/posts and add an entry here.
 # The page is published at /<file name>.html
