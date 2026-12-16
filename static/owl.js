@@ -28,8 +28,8 @@ const OWL = `#version 300 es
 precision highp float;
 uniform vec4 frame;     // scene position of the bottom left cell, and units per cell
 uniform float canopy;   // 1 when the owl sits among leaves
-uniform vec4 props[9];  // each artifact's position, size and lean; size 0 hides it
-uniform vec4 rooms[9];  // the space leaves give each one: middle and half size
+uniform vec4 props[10];  // each artifact's position, size and lean; size 0 hides it
+uniform vec4 rooms[10];  // the space leaves give each one: middle and half size
 uniform float time, blink, fluff, breath, lean, arm, hand, grown;
 uniform vec3 turned;   // head yaw, pitch and roll, in radians
 uniform vec2 shifted;  // head movement right and down
@@ -355,7 +355,7 @@ float growth(vec2 p, float inner, float outer) {
   float clumps = smoothstep(0.28, 0.55, fbm(p * 0.032 + 11.0));
   float below = p.y - branchMiddle(p.x);
   float calm = below < 0.0 ? 1.0 : smoothstep(72.0, 100.0, abs(p.x - 50.0)) * (1.0 - smoothstep(12.0, 46.0, below));
-  for (int i = 0; i < 9; i++) {
+  for (int i = 0; i < 10; i++) {
     if (rooms[i].z <= 0.0) continue;
     float gap = length((p - rooms[i].xy) / (rooms[i].zw + 6.0));
     calm *= smoothstep(0.8, 1.1, gap);
@@ -420,7 +420,7 @@ void twigs(vec2 p) {
 // Each is drawn flat, around its own origin: the hook for those that hang, and the
 // middle of the base for those that stand on the branch.
 
-const int DNA = 0, HOURGLASS = 1, MAGNIFIER = 2, BOOKS = 3, SPHERE = 4, CRANE = 5, COMPUTER = 6, VIOLIN = 7, CRAB = 8;
+const int DNA = 0, VASE = 1, HOURGLASS = 2, MAGNIFIER = 3, BOOKS = 4, SPHERE = 5, CRANE = 6, COMPUTER = 7, VIOLIN = 8, CRAB = 9;
 const vec4 WOOD = vec4(0.0, 0.58, 0.85, 0.34), BRASS = vec4(0.0, 0.36, 0.95, 0.10), CASE = vec4(0.0, 0.17, 0.52, 0.12);
 
 void put(vec4 ink, float dim, vec2 way) { best = ink; bestDim = dim; bestWay = way; found = true; }
@@ -448,6 +448,57 @@ void dna(vec2 q) {
     bool first = ((q.x - (x1 + x2) * 0.5) * (x1 - x2) > 0.0) == (fract(kind * 7.0) < 0.5);
     put(kind < 0.5 ? (first ? RED : GREEN) : (first ? YELLOW : CYAN), 0.0, vec2(1.0, 0.0));
   }
+}
+
+const vec4 CLAY = vec4(0.0, 0.60, 0.92, 0.04), GLAZE = vec4(0.0, 0.25, 0.25, 0.92);
+
+bool limb(vec2 p, vec2 a, vec2 b, float ra, float rb) {
+  if (taper(p, a, b, ra, rb) <= 0.0) return false;
+  put(GLAZE, 0.0, (b - a) * vec2(1.0, -1.0));
+  return true;
+}
+
+// A runner in a torch race, about 10 units tall, facing right. Here y points up.
+bool runner(vec2 p, float phase) {
+  if (length(p - vec2(4.7, 10.3)) < 1.15) { put(RED, 0.0, vec2(0.3, 1.0)); return true; } // the flame
+  vec2 hip = vec2(-0.2, 4.5), neck = vec2(0.7, 7.5);
+  if (length(p - vec2(1.1, 9.4)) < 1.55) { put(GLAZE, 0.0, vec2(1.0, 0.0)); return true; }
+  if (limb(p, neck, hip, 1.75, 1.35) || limb(p, neck, vec2(4.2, 8.5), 0.75, 0.7)) return true;
+  float back = sin(phase) * 0.5;
+  vec2 elbow = neck + vec2(-2.1, -1.5 + back);
+  if (limb(p, neck, elbow, 0.8, 0.7) || limb(p, elbow, elbow + vec2(-0.6 - back, -1.9), 0.7, 0.6)) return true;
+  for (int i = 0; i < 2; i++) {
+    float step = phase + float(i) * PI, swing = sin(step) * 0.95, fold = swing - 0.25 - 1.1 * max(0.0, cos(step));
+    vec2 knee = hip + 2.5 * vec2(sin(swing), -cos(swing));
+    if (limb(p, hip, knee, 1.25, 0.95) || limb(p, knee, knee + 2.4 * vec2(sin(fold), -cos(fold)), 0.95, 0.75)) return true;
+  }
+  return false;
+}
+
+void vase(vec2 q) { // a Greek amphora, with runners circling it
+  float h = -q.y, ax = abs(q.x);
+  if (h < 0.0 || h > 31.0 || ax > 11.0) return;
+  float t = clamp((h - 3.0) / 21.0, 0.0, 1.0);
+  float edge = h < 2.4 ? 5.0 : h < 3.4 ? 3.2 : h < 24.0 ? 3.0 + 7.0 * sin(PI * pow(t, 1.3)) : h < 28.8 ? 3.0 : 4.9;
+  float shade = q.x / 10.0 * 0.28 + 0.08;
+  if (ax > edge) { // the handles
+    vec2 p = vec2(ax, h);
+    if (taper(p, vec2(3.0, 27.6), vec2(6.8, 26.8), 0.7, 0.8) > 0.0) put(GLAZE, 0.0, vec2(1.0, 0.0));
+    else if (taper(p, vec2(6.8, 26.8), vec2(7.0, 20.5), 0.8, 0.8) > 0.0) put(GLAZE, 0.0, vec2(0.0, 1.0));
+    return;
+  }
+  float around = asin(clamp(q.x / edge, -1.0, 1.0)) * 10.0; // along the surface
+  vec2 level = vec2(1.0, q.x * 0.03), upright = vec2(q.x * 0.04, 1.0);
+  float drift = around - time * 2.2;
+  if (h < 2.4 || h > 28.8) put(GLAZE, shade, level);
+  else if (h < 3.4) put(CLAY, 0.4, level);
+  else if (h < 6.6) put(abs(fract(drift / 3.14) - 0.5) < 0.42 * (1.0 - (h - 3.4) / 3.8) ? GLAZE : CLAY, shade, upright); // rays
+  else if (h < 8.4) put(GLAZE, shade, level);
+  else if (h < 20.2) {
+    vec2 p = vec2(mod(drift, 12.566) - 6.283, h - 8.6);
+    if (!runner(p, time * 4.5 + floor(drift / 12.566) * 1.9)) put(CLAY, shade, level);
+  } else if (h < 22.0) put(GLAZE, shade, level);
+  else put(fract(drift / 2.1) < 0.42 ? GLAZE : CLAY, shade, upright); // tongues on the shoulder and neck
 }
 
 void hourglass(vec2 q) {
@@ -608,7 +659,7 @@ void crab(vec2 q, float stride) {
 
 // Wings pass in front of the things that hang, and behind the ones on the branch.
 void artifacts(vec2 p, bool front) {
-  for (int i = 0; i < 9 && !found; i++) {
+  for (int i = 0; i < 10 && !found; i++) {
     vec4 prop = props[i]; // position, size and lean
     if (prop.z <= 0.0) continue;
     bool hangs = i == DNA || i == MAGNIFIER || i == SPHERE || i == CRANE || i == VIOLIN;
@@ -617,6 +668,7 @@ void artifacts(vec2 p, bool front) {
     q = mat2(cos(prop.w), -sin(prop.w), sin(prop.w), cos(prop.w)) * q / prop.z;
     if (abs(q.x) > 18.0 || q.y > 47.0 || (!hangs && q.y < -30.0)) continue;
     if (i == DNA) dna(q);
+    else if (i == VASE) vase(q);
     else if (i == HOURGLASS) hourglass(q);
     else if (i == MAGNIFIER) magnifier(q, prop.w);
     else if (i == BOOKS) books(q);
@@ -976,6 +1028,7 @@ function resize() {
 
 const ARTIFACTS = {
   dna: { label: "DNA strand", hangs: true, wide: 15, tall: 44 },
+  vase: { label: "Greek vase", wide: 20, tall: 31 },
   hourglass: { label: "Hourglass", wide: 17, tall: 27 },
   magnifier: { label: "Magnifying glass", hangs: true, wide: 24, tall: 43 },
   books: { label: "Books", wide: 26, tall: 23 },
@@ -1041,8 +1094,9 @@ function arrange() {
   const hook = Math.max(view.top + 7, -10);
   fill(hanging.filter((name) => name !== "crane"), (name, x) => (placed[name] = { x, y: hook, size: 1 }));
   if (hanging.includes("crane")) placed.crane = { x: -6, y: Math.max(view.top + 5, -6), size: 1 };
-  if (standing.includes("hourglass")) stand("hourglass", 4);
-  fill(standing.filter((name) => name !== "hourglass"), stand);
+  const beside = standing.find((name) => ["vase", "hourglass"].includes(name)); // slim enough to stand by the owl
+  if (beside) stand(beside, 4);
+  fill(standing.filter((name) => name !== beside), stand);
 }
 
 /** Move the artifacts for this moment. Returns the magnifier's lens, in pixels. */

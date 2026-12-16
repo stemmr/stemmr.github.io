@@ -25,7 +25,7 @@ Three settings in `content/site.toml` decide what visitors see on the home page.
 - `owl`: `"characters"` draws with real ASCII characters, such as `/`, `|` and `(`. `"strokes"` draws with short strokes that turn smoothly, in a finer grid.
 - `scene`: `"branch"` shows the owl on a short branch. `"canopy"` runs the branch across the whole page, among leaves.
 
-- `artifacts`: the objects around the owl, in any combination: `dna`, `hourglass`, `magnifier`, `books`, `sphere`, `crane`, `computer`, `violin`, `crab`. Use `[]` for none. Three or four at a time looks best.
+- `artifacts`: the objects around the owl, in any combination: `dna`, `vase`, `hourglass`, `magnifier`, `books`, `sphere`, `crane`, `computer`, `violin`, `crab`. Use `[]` for none. Three or four at a time looks best.
 
 Artifacts appear where there is room. The single branch holds only two of those that stand, one on each side of the owl. Phones show two that hang and one that stands.
 
