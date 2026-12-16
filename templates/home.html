@@ -7,7 +7,8 @@
   <noscript><style>.owl { display: none; }</style><img src="/owl-{{ site.owl }}.jpg" alt="A small owl on a branch, tilting its head"></noscript>
   <h1>{{ site.title }}</h1>
   <p>{{ site.intro }}</p>
-</main>
+{% if site.interests %}  <p>Interests: {{ site.interests }}.</p>
+{% endif %}</main>
 {% include "links.html" %}
 </body>
 {% endblock %}
