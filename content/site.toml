@@ -1,7 +1,7 @@
 title = "Arthur Stemmer"
 url = "https://stemmr.xyz"
 description = "Arthur Stemmer writes about machine learning and systems programming."
-intro = "Software engineer interested in machine learning and systems programming. Now at Iconic Works, previously at AWS building the fine-tuning service for Amazon Bedrock."
+intro = "Software engineer interested in machine learning and systems programming. Now at Iconic, previously at AWS building the fine-tuning service for Amazon Bedrock."
 github = "https://github.com/stemmr"
 owl = "strokes" # or "characters"
 scene = "canopy" # or "branch"
