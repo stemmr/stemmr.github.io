@@ -15,7 +15,10 @@
 <link rel="icon" href="/icon.svg">
 <link rel="stylesheet" href="/style.css">
 {% if site.mixpanel_token %}
-<script src="/analytics.js" defer data-token="{{ site.mixpanel_token }}"{% if site.mixpanel_region in ("eu", "in") %} data-host="https://api-{{ site.mixpanel_region }}.mixpanel.com"{% endif %}{% if site.mixpanel_autocapture %} data-autocapture="yes"{% endif %}{% if site.mixpanel_recordings %} data-recordings="{{ site.mixpanel_recordings }}"{% endif %}></script>
+<script src="/mixpanel.js" defer data-token="{{ site.mixpanel_token }}"{% if site.mixpanel_region in ("eu", "in") %} data-host="https://api-{{ site.mixpanel_region }}.mixpanel.com"{% endif %}{% if site.mixpanel_autocapture %} data-autocapture="yes"{% endif %}{% if site.mixpanel_recordings %} data-recordings="{{ site.mixpanel_recordings }}"{% endif %}></script>
+{% endif %}
+{% if site.posthog_token %}
+<script src="/posthog.js" defer data-token="{{ site.posthog_token }}" data-host="https://{{ site.posthog_region or "us" }}.i.posthog.com"></script>
 {% endif %}
 {% block scripts %}{% endblock %}
 </head>
