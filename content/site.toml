@@ -17,7 +17,7 @@ mixpanel_autocapture = true # false reports page views only, without clicks and 
 mixpanel_recordings = 100 # percent of visits recorded as session replays, 0 for none
 
 # Visitor statistics with PostHog. Off while the token is empty. See the README.
-posthog_token = ""
+posthog_token = "phc_oYA6ZHi4fPGQTgTRmMhcFrjmQf43zABRyC6ij4X8Tb6S"
 posthog_region = "us" # "eu" if PostHog's address starts with eu.posthog.com
 
 # To add a post: put a .md or .ipynb file in content/posts and add an entry here.

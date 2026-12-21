@@ -232,6 +232,9 @@ def main():
     (OUT / "CNAME").write_text("stemmr.xyz")
     (OUT / ".nojekyll").touch()
     print(f"Built {len(posts)} posts into {OUT.name}/")
+    for key, name in (("mixpanel_token", "Mixpanel"), ("posthog_token", "PostHog")):
+        if not site.get(key):  # So a missing token never goes unnoticed.
+            print(f"Note: {key} in content/site.toml is empty, so the site sends nothing to {name}.")
 
 
 if __name__ == "__main__":
