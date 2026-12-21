@@ -29,3 +29,14 @@ Three settings in `content/site.toml` decide what visitors see on the home page.
 Artifacts appear where there is room. The single branch holds only two of those that stand, one on each side of the owl. Phones and narrow windows show the first two that hang and the first two that stand, with the crane between them and the crab passing by.
 
 The local preview has buttons in the bottom right corner that switch all three. Its checklist says why an artifact isn't showing. Visitors don't see these buttons.
+
+## Visitor statistics
+
+The site can report visits to [Mixpanel](https://mixpanel.com). Four settings in `content/site.toml` control it. Build again after changing them.
+
+- `mixpanel_token`: the project token from Mixpanel. Leave it empty to turn statistics off. The token appears in the source of every page, as Mixpanel intends, so it is not a secret.
+- `mixpanel_region`: `"us"`, `"eu"` or `"in"`, matching where the Mixpanel project keeps its data. Mixpanel drops events sent to the wrong region.
+- `mixpanel_autocapture`: `true` reports clicks and scrolling as well as page views. `false` reports page views only.
+- `mixpanel_recordings`: the percentage of visits Mixpanel records as session replays. `0` records none.
+
+Local previews are never counted.

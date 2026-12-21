@@ -10,6 +10,12 @@ scene = "canopy" # or "branch"
 artifacts = ["dna", "vase", "magnifier", "books", "sphere", "crane", "computer", "violin", "crab"]
 show_projects = false # true brings back the Projects page and its menu link
 
+# Visitor statistics with Mixpanel. Off while the token is empty. See the README.
+mixpanel_token = "5805b680bbe0291ee2902a2fbf758fc5"
+mixpanel_region = "us" # "eu" if Mixpanel's address starts with eu.mixpanel.com, "in" for in.mixpanel.com
+mixpanel_autocapture = true # false reports page views only, without clicks and scrolling
+mixpanel_recordings = 100 # percent of visits recorded as session replays, 0 for none
+
 # To add a post: put a .md or .ipynb file in content/posts and add an entry here.
 # The page is published at /<file name>.html
 

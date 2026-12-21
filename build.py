@@ -193,6 +193,8 @@ def render_post(path):
 
 def main():
     site = tomllib.loads((ROOT / "content/site.toml").read_text())
+    if site.get("mixpanel_region", "us") not in ("us", "eu", "in"):
+        raise SystemExit('mixpanel_region in content/site.toml must be "us", "eu" or "in"')
     posts = sorted(site["post"], key=lambda p: p["date"], reverse=True)
     for post in posts:
         path = ROOT / "content/posts" / post["file"]
